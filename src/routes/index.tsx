@@ -244,12 +244,9 @@ function Header() {
   return (
     <header className="text-center">
       <h1 className="font-display text-4xl leading-none text-oxblood sm:text-6xl">
-        Devils&nbsp;Ear
+        Devil&apos;s&nbsp;Ear
       </h1>
       <div className="mx-auto mt-3 h-px w-40 bg-tobacco/50" />
-      <p className="mt-3 font-vintage text-xs uppercase tracking-[0.3em] text-tobacco">
-        Tuner &middot; Note &middot; Chord
-      </p>
     </header>
   );
 }
