@@ -294,7 +294,7 @@ function Tabs({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => void }) {
 function StartCard({ onStart }: { onStart: () => void }) {
   return (
     <div className="rounded-md border border-tobacco/40 bg-card/60 p-8 text-center shadow-[inset_0_0_60px_oklch(0.35_0.05_55_/_0.08)]">
-      <h2 className="font-display text-3xl text-ink">Strike a chord, pardner.</h2>
+      <h2 className="font-display text-3xl text-ink">Strike a note, Partner.</h2>
       <p className="mx-auto mt-3 max-w-md font-serif text-sm text-tobacco">
         Everything runs in your browser. No recording, no uploads. Grant mic access and pluck a
         string.
