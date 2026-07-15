@@ -68,7 +68,7 @@ const PRESETS: Preset[] = [
   { id: "chroma", name: "Chromatic", strings: [] },
 ];
 
-function JohnnyDevilsTuner() {
+function DevilsEarTuner() {
   const [mode, setMode] = useState<Mode>("tuner");
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
