@@ -16,7 +16,8 @@ export function noteToFreq(midi: number) {
   return 440 * Math.pow(2, (midi - 69) / 12);
 }
 
-// Autocorrelation (ACF2+ / normalized) — reliable for low guitar strings.
+// Autocorrelation (ACF2+ style) with explicit octave-doubling guard —
+// reliable for low guitar strings (E2 ~ 82 Hz).
 export function autoCorrelate(buf: Float32Array, sampleRate: number): number {
   const SIZE = buf.length;
   let rms = 0;
@@ -38,8 +39,10 @@ export function autoCorrelate(buf: Float32Array, sampleRate: number): number {
     for (let j = 0; j < N - i; j++) c[i] += trimmed[j] * trimmed[j + i];
   }
 
+  // Skip past the initial descending region
   let d = 0;
   while (d < N - 1 && c[d] > c[d + 1]) d++;
+
   let maxval = -1, maxpos = -1;
   for (let i = d; i < N; i++) {
     if (c[i] > maxval) { maxval = c[i]; maxpos = i; }
@@ -47,8 +50,26 @@ export function autoCorrelate(buf: Float32Array, sampleRate: number): number {
   if (maxpos <= 0) return -1;
   let T0 = maxpos;
 
-  // Parabolic interpolation
-  const x1 = c[T0 - 1], x2 = c[T0], x3 = c[T0 + 1] ?? c[T0];
+  // Octave-doubling guard: if a strong correlation exists near 2*T0, the
+  // true fundamental is an octave down (common on low strings where the
+  // 2nd harmonic dominates). Prefer the lower fundamental.
+  const T2 = T0 * 2;
+  if (T2 < N - 1) {
+    let localMax = -1;
+    let localPos = -1;
+    const lo = Math.max(d, Math.floor(T2 * 0.97));
+    const hi = Math.min(N - 2, Math.ceil(T2 * 1.03));
+    for (let i = lo; i <= hi; i++) {
+      if (c[i] > localMax) { localMax = c[i]; localPos = i; }
+    }
+    if (localPos > 0 && localMax > maxval * 0.85) {
+      T0 = localPos;
+      maxval = localMax;
+    }
+  }
+
+  // Parabolic interpolation for sub-sample accuracy
+  const x1 = c[T0 - 1] ?? c[T0], x2 = c[T0], x3 = c[T0 + 1] ?? c[T0];
   const a = (x1 + x3 - 2 * x2) / 2;
   const b = (x3 - x1) / 2;
   if (a) T0 = T0 - b / (2 * a);
@@ -59,6 +80,7 @@ export function autoCorrelate(buf: Float32Array, sampleRate: number): number {
 }
 
 // Chroma vector from FFT magnitude spectrum.
+// Slightly weighted toward lower octaves so root notes carry more influence.
 export function computeChroma(spectrum: Float32Array, sampleRate: number, fftSize: number): number[] {
   const chroma = new Array(12).fill(0);
   const minFreq = 55;   // A1
@@ -70,26 +92,30 @@ export function computeChroma(spectrum: Float32Array, sampleRate: number, fftSiz
     const mag = Math.pow(10, spectrum[k] / 20);
     if (!isFinite(mag) || mag < 1e-4) continue;
     const midiFloat = 69 + 12 * Math.log2(freq / 440);
+    // Weight: E2 (midi 40) ~1.5 → E5 (midi 76) ~0.6; clamp
+    const weight = Math.max(0.5, Math.min(1.6, 1.6 - (midiFloat - 40) / 36));
     const pc = ((Math.round(midiFloat) % 12) + 12) % 12;
-    chroma[pc] += mag;
+    chroma[pc] += mag * weight;
   }
   const max = Math.max(...chroma);
   if (max > 0) for (let i = 0; i < 12; i++) chroma[i] /= max;
   return chroma;
 }
 
-// Chord templates as 12-vectors (root at C = index 0).
+// Chord templates — kept tight (maj / min / dom7) to avoid over-guessing.
 const TEMPLATES: { name: string; intervals: number[] }[] = [
-  { name: "maj",  intervals: [0, 4, 7] },
-  { name: "min",  intervals: [0, 3, 7] },
-  { name: "7",    intervals: [0, 4, 7, 10] },
-  { name: "m7",   intervals: [0, 3, 7, 10] },
+  { name: "maj", intervals: [0, 4, 7] },
+  { name: "min", intervals: [0, 3, 7] },
+  { name: "7",   intervals: [0, 4, 7, 10] },
 ];
 
 function buildTemplate(intervals: number[], root: number): number[] {
   const v = new Array(12).fill(0);
-  for (const i of intervals) v[(root + i) % 12] = 1;
-  // normalize
+  // Weight the root heaviest so Cmaj isn't confused with Am7.
+  for (let i = 0; i < intervals.length; i++) {
+    const interval = intervals[i];
+    v[(root + interval) % 12] = i === 0 ? 1.4 : 1;
+  }
   const norm = Math.sqrt(v.reduce((s, x) => s + x * x, 0));
   return v.map((x) => x / norm);
 }
@@ -116,7 +142,9 @@ export function bestChord(chroma: number[]): { label: string; confidence: number
     if (dot > best.score) { second = best.score; best = { label: t.label, score: dot }; }
     else if (dot > second) { second = dot; }
   }
-  const confidence = Math.max(0, Math.min(1, (best.score - second) * 2 + best.score * 0.4));
+  // Confidence blends absolute match strength with margin over runner-up.
+  const margin = best.score - second;
+  const confidence = Math.max(0, Math.min(1, best.score * 0.6 + margin * 2.5));
   return { label: best.label, confidence };
 }
 
@@ -127,7 +155,8 @@ export class AudioEngine {
   stream: MediaStream | null = null;
   timeBuf: Float32Array<ArrayBuffer> = new Float32Array(new ArrayBuffer(0));
   freqBuf: Float32Array<ArrayBuffer> = new Float32Array(new ArrayBuffer(0));
-  fftSize = 8192; // large enough for ~82 Hz (period ~537 samples at 44.1k)
+  // 8192 samples ≈ 186 ms at 44.1 kHz — enough resolution for low E (~82 Hz).
+  fftSize = 8192;
 
   async start() {
     if (this.ctx) return;
