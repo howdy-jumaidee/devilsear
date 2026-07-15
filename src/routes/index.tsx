@@ -363,7 +363,7 @@ function TunerPanel({
     : "var(--denim)";
 
   return (
-    <section aria-labelledby="tuner-heading" className="space-y-2">
+    <section aria-labelledby="tuner-heading" className="space-y-1">
       <h2 id="tuner-heading" className="sr-only">Tuner</h2>
 
       <PresetSelector value={preset.id} onChange={onPresetChange} />
@@ -374,19 +374,19 @@ function TunerPanel({
         <div
           className={[
             "font-display leading-none transition-colors",
-            "text-[5rem] sm:text-[7rem]",
+            "text-[4rem] sm:text-[6rem]",
             detected ? "" : "text-tobacco/40",
           ].join(" ")}
           style={{ color: detected ? color : undefined }}
         >
           {displayName}
           {detected && (
-            <sub className="ml-1 font-vintage text-xl tracking-normal align-baseline">
+            <sub className="ml-1 font-vintage text-lg tracking-normal align-baseline">
               {displayOctave}
             </sub>
           )}
         </div>
-        <div className="mt-1 font-vintage text-sm uppercase tracking-[0.3em] text-tobacco">
+        <div className="font-vintage text-sm uppercase tracking-[0.3em] text-tobacco">
           {detected
             ? inTune
               ? "In tune"
