@@ -125,8 +125,8 @@ export class AudioEngine {
   analyser: AnalyserNode | null = null;
   source: MediaStreamAudioSourceNode | null = null;
   stream: MediaStream | null = null;
-  timeBuf: Float32Array = new Float32Array(0);
-  freqBuf: Float32Array = new Float32Array(0);
+  timeBuf: Float32Array<ArrayBuffer> = new Float32Array(new ArrayBuffer(0));
+  freqBuf: Float32Array<ArrayBuffer> = new Float32Array(new ArrayBuffer(0));
   fftSize = 8192; // large enough for ~82 Hz (period ~537 samples at 44.1k)
 
   async start() {
