@@ -243,11 +243,8 @@ function JohnnyDevilsTuner() {
 function Header() {
   return (
     <header className="text-center">
-      <div className="font-vintage text-[0.7rem] uppercase tracking-[0.4em] text-tobacco">
-        Est. by
-      </div>
-      <h1 className="mt-1 font-display text-4xl leading-none text-oxblood sm:text-6xl">
-        Johnny&nbsp;Devils
+      <h1 className="font-display text-4xl leading-none text-oxblood sm:text-6xl">
+        Devils&nbsp;Ear
       </h1>
       <div className="mx-auto mt-3 h-px w-40 bg-tobacco/50" />
       <p className="mt-3 font-vintage text-xs uppercase tracking-[0.3em] text-tobacco">
