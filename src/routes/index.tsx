@@ -11,14 +11,14 @@ import {
 } from "../lib/audio-engine";
 
 export const Route = createFileRoute("/")({
-  component: JohnnyDevilsTuner,
+  component: DevilsEarTuner,
   head: () => ({
     meta: [
-      { title: "Johnny Devils — Tuner, Note & Chord" },
+      { title: "Devils Ear — Tuner, Note & Chord" },
       {
         name: "description",
         content:
-          "Tune your guitar, name any note, guess the chord. A vintage browser audio tool from Johnny Devils.",
+          "Tune your guitar, name any note, guess the chord. A vintage browser audio tool for Johnny Devils.",
       },
     ],
   }),
@@ -68,7 +68,7 @@ const PRESETS: Preset[] = [
   { id: "chroma", name: "Chromatic", strings: [] },
 ];
 
-function JohnnyDevilsTuner() {
+function DevilsEarTuner() {
   const [mode, setMode] = useState<Mode>("tuner");
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -243,11 +243,8 @@ function JohnnyDevilsTuner() {
 function Header() {
   return (
     <header className="text-center">
-      <div className="font-vintage text-[0.7rem] uppercase tracking-[0.4em] text-tobacco">
-        Est. by
-      </div>
-      <h1 className="mt-1 font-display text-4xl leading-none text-oxblood sm:text-6xl">
-        Johnny&nbsp;Devils
+      <h1 className="font-display text-4xl leading-none text-oxblood sm:text-6xl">
+        Devils&nbsp;Ear
       </h1>
       <div className="mx-auto mt-3 h-px w-40 bg-tobacco/50" />
       <p className="mt-3 font-vintage text-xs uppercase tracking-[0.3em] text-tobacco">
@@ -645,8 +642,7 @@ function Footer() {
   return (
     <footer className="mt-16 border-t border-tobacco/30 pt-4 text-center">
       <div className="font-vintage text-[0.65rem] uppercase tracking-[0.35em] text-tobacco/80">
-        A Johnny Devils production &nbsp;·&nbsp; Runs in your browser &nbsp;·&nbsp; No signal, no
-        service
+        For Johnny Devils
       </div>
     </footer>
   );
