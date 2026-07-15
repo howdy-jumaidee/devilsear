@@ -639,7 +639,7 @@ function Footer() {
   return (
     <footer className="mt-16 border-t border-tobacco/30 pt-4 text-center">
       <div className="font-vintage text-[0.65rem] uppercase tracking-[0.35em] text-tobacco/80">
-        For Johnny Devils
+        By Johnny Devils
       </div>
     </footer>
   );
