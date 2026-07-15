@@ -222,7 +222,7 @@ function DevilsEarTuner() {
               {mode === "note" && <NotePanel pitch={pitch} held={heldNote} />}
               {mode === "chord" && <ChordPanel chord={chord} />}
 
-              <div className="mt-8 flex justify-center">
+              <div className="mt-4 flex justify-center">
                 <button
                   onClick={stop}
                   className="rounded-sm border border-tobacco/50 bg-transparent px-4 py-2 font-vintage text-sm text-tobacco transition-colors hover:bg-tobacco/10"
