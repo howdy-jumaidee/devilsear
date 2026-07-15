@@ -2,6 +2,14 @@
 @source "../src";
 @import "tw-animate-css";
 
+@font-face {
+  font-family: "Bad Gringo";
+  src: url("/__l5e/assets-v1/d82ebd75-87d6-4e18-b757-51888b6ef63b/Bad_Gringo.otf") format("opentype");
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
