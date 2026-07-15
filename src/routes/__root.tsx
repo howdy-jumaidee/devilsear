@@ -77,14 +77,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Devils Ear — Tuner, Note & Chord" },
+      { title: "Devil's Ear — Tuner, Note & Chord" },
       {
         name: "description",
         content:
           "A vintage mic-powered guitar tuner, note namer, and experimental chord identifier for Johnny Devils.",
       },
       { name: "author", content: "Johnny Devils" },
-      { property: "og:title", content: "Devils Ear — Tuner, Note & Chord" },
+      { property: "og:title", content: "Devil's Ear — Tuner, Note & Chord" },
       {
         property: "og:description",
         content:
