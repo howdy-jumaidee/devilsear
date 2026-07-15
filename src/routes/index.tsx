@@ -14,11 +14,11 @@ export const Route = createFileRoute("/")({
   component: JohnnyDevilsTuner,
   head: () => ({
     meta: [
-      { title: "Johnny Devils — Tuner, Note & Chord" },
+      { title: "Devils Ear — Tuner, Note & Chord" },
       {
         name: "description",
         content:
-          "Tune your guitar, name any note, guess the chord. A vintage browser audio tool from Johnny Devils.",
+          "Tune your guitar, name any note, guess the chord. A vintage browser audio tool for Johnny Devils.",
       },
     ],
   }),
