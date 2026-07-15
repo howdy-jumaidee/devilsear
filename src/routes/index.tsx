@@ -466,7 +466,7 @@ function VuMeter({ cents, inTune }: { cents: number | null; inTune: boolean }) {
   const angle = cents == null ? 0 : (cents / 50) * 45;
   const glow = inTune ? "glow-amber" : "";
   return (
-    <div className="mx-auto w-full max-w-md">
+    <div className="mx-auto w-full max-w-sm">
       <div
         className="relative aspect-[2/1] overflow-hidden rounded-t-full border-2 border-tobacco/60 bg-[radial-gradient(ellipse_at_center_bottom,_oklch(0.88_0.03_85)_0%,_oklch(0.78_0.04_75)_60%,_oklch(0.62_0.05_60)_100%)] shadow-[inset_0_-10px_20px_oklch(0.3_0.04_50/0.35)]"
       >
