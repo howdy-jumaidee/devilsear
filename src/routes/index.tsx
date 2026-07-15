@@ -254,7 +254,7 @@ function Header() {
 function Tabs({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => void }) {
   const tabs: { id: Mode; label: string; hint?: string }[] = [
     { id: "tuner", label: "Tuner" },
-    { id: "note", label: "Note / Voice" },
+    { id: "note", label: "Note" },
     { id: "chord", label: "Chord", hint: "exp." },
   ];
   return (
