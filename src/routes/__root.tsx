@@ -81,17 +81,21 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         name: "description",
         content:
-          "A vintage mic-powered guitar tuner, note namer, and experimental chord identifier for Johnny Devils.",
+          "Tune your guitar, find the right note and chord. A browser audio tool by Johnny Devils.",
       },
       { name: "author", content: "Johnny Devils" },
       { property: "og:title", content: "Devil's Ear — Tuner, Note & Chord" },
       {
         property: "og:description",
         content:
-          "Tune up, name the note, guess the chord. Country-fried browser audio tools for Johnny Devils.",
+          "Tune your guitar, find the right note and chord. A browser audio tool by Johnny Devils.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: "Devil's Ear — Tuner, Note & Chord" },
+      { name: "twitter:description", content: "Tune your guitar, find the right note and chord. A browser audio tool by Johnny Devils." },
+      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/TVFAJ0llzeMF2ANijUUbYhar2S62/social-images/social-1784114300245-2C6E5FF3-1855-43BB-A9FA-974D901A4F9A.webp" },
+      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/TVFAJ0llzeMF2ANijUUbYhar2S62/social-images/social-1784114300245-2C6E5FF3-1855-43BB-A9FA-974D901A4F9A.webp" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },

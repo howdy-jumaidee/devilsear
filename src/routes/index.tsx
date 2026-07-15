@@ -18,7 +18,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Tune your guitar, name any note, guess the chord. A vintage browser audio tool for Johnny Devils.",
+          "Tune your guitar, find the right note and chord. A browser audio tool by Johnny Devils.",
       },
     ],
   }),
