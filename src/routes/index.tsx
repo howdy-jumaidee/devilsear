@@ -301,7 +301,7 @@ function StartCard({ onStart }: { onStart: () => void }) {
       </p>
       <button
         onClick={onStart}
-        className="mt-6 inline-flex items-center justify-center rounded-sm border-2 border-oxblood bg-transparent px-6 py-3 font-display text-lg uppercase tracking-widest text-oxblood transition-colors hover:bg-oxblood hover:text-primary-foreground active:border-rust active:bg-rust active:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-hot"
+        className="mt-6 inline-flex items-center justify-center rounded-sm border-2 border-oxblood bg-transparent px-6 py-3 font-display text-lg uppercase tracking-widest text-oxblood transition-all hover:scale-[1.02] hover:bg-oxblood hover:text-primary-foreground active:scale-[0.98] active:border-denim active:bg-denim active:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-hot"
       >
         Turn on the mic
       </button>
