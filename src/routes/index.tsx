@@ -14,7 +14,7 @@ export const Route = createFileRoute("/")({
   component: DevilsEarTuner,
   head: () => ({
     meta: [
-      { title: "Devils Ear — Tuner, Note & Chord" },
+      { title: "Devil's Ear — Tuner, Note & Chord" },
       {
         name: "description",
         content:
