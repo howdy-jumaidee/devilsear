@@ -53,7 +53,7 @@
   --color-tobacco: var(--brand-muted);
   --color-amber-hot: var(--brand-amber);
 
-  --font-display: "Oswald", "Anton", "Impact", "Bad Gringo", sans-serif;
+  --font-display: "Bad Gringo", "Oswald", "Anton", "Impact", sans-serif;
   --font-serif: "Barlow", system-ui, sans-serif;
   --font-mono-vintage: "Barlow", system-ui, sans-serif;
 }
