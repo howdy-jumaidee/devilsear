@@ -440,14 +440,14 @@ function StringDots({
   detectedMidi: number | null;
 }) {
   return (
-    <div className="flex justify-center gap-3">
+    <div className="flex justify-center gap-2">
       {preset.strings.map((s, i) => {
         const on = detectedMidi === s.midi;
         return (
           <div
             key={i}
             className={[
-              "flex h-9 w-9 items-center justify-center rounded-full border-2 font-display text-sm transition-colors",
+              "flex h-8 w-8 items-center justify-center rounded-full border-2 font-display text-sm transition-colors",
               on ? "border-amber-hot bg-amber-hot text-ink" : "border-tobacco/40 text-tobacco",
             ].join(" ")}
           >
