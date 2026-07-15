@@ -363,7 +363,7 @@ function TunerPanel({
     : "var(--denim)";
 
   return (
-    <section aria-labelledby="tuner-heading" className="space-y-6">
+    <section aria-labelledby="tuner-heading" className="space-y-3">
       <h2 id="tuner-heading" className="sr-only">Tuner</h2>
 
       <PresetSelector value={preset.id} onChange={onPresetChange} />
