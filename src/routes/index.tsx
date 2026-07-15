@@ -132,7 +132,7 @@ function DevilsEarTuner() {
         if (buf) {
           const f = autoCorrelate(buf, engine.sampleRate);
           if (f > 0) {
-            const smoothing = mode === "note" ? 0.85 : 0.55;
+            const smoothing = mode === "note" ? 0.85 : 0.6;
             if (smoothedPitchRef.current > 0) {
               smoothedPitchRef.current =
                 smoothedPitchRef.current * smoothing + f * (1 - smoothing);
@@ -167,7 +167,6 @@ function DevilsEarTuner() {
       } else if (mode === "chord") {
         const spec = engine.getFrequencyData();
         const timeBuf = engine.getTimeDomain();
-        // volume gate
         let rms = 0;
         if (timeBuf) {
           for (let i = 0; i < timeBuf.length; i++) rms += timeBuf[i] * timeBuf[i];
@@ -194,16 +193,16 @@ function DevilsEarTuner() {
 
   return (
     <div className="min-h-screen">
-      <div className="mx-auto max-w-3xl px-4 py-8 sm:py-12">
+      <div className="mx-auto max-w-3xl px-4 py-6 sm:py-8">
         <Header />
 
         <Tabs mode={mode} onChange={setMode} />
 
-        <main className="mt-6">
+        <main className="mt-5">
           {error && (
             <div
               role="alert"
-              className="mb-6 rounded-md border border-oxblood/40 bg-oxblood/10 p-4 text-sm text-oxblood"
+              className="mb-5 rounded-md border border-oxblood/40 bg-oxblood/10 p-4 text-sm text-oxblood"
             >
               <strong className="block font-display text-base tracking-wide">
                 Can't hear you.
@@ -222,7 +221,7 @@ function DevilsEarTuner() {
               {mode === "note" && <NotePanel pitch={pitch} held={heldNote} />}
               {mode === "chord" && <ChordPanel chord={chord} />}
 
-              <div className="mt-4 flex justify-center">
+              <div className="mt-5 flex justify-center">
                 <button
                   onClick={stop}
                   className="rounded-sm border border-tobacco/50 bg-transparent px-4 py-2 font-vintage text-sm text-tobacco transition-colors hover:bg-tobacco/10"
@@ -243,10 +242,9 @@ function DevilsEarTuner() {
 function Header() {
   return (
     <header className="text-center">
-      <h1 className="font-display text-4xl leading-none text-oxblood sm:text-6xl">
+      <h1 className="font-display text-4xl leading-none text-oxblood sm:text-5xl">
         Devil&apos;s&nbsp;Ear
       </h1>
-      <div className="mx-auto mt-3 h-px w-40 bg-tobacco/50" />
     </header>
   );
 }
@@ -259,7 +257,7 @@ function Tabs({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => void }) {
   ];
   return (
     <nav
-      className="mt-8 flex items-stretch justify-center gap-0 border-y-2 border-double border-tobacco/60"
+      className="mt-5 flex items-stretch justify-center gap-0 border-y-2 border-double border-tobacco/60"
       role="tablist"
       aria-label="Modes"
     >
@@ -272,7 +270,7 @@ function Tabs({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => void }) {
             aria-selected={active}
             onClick={() => onChange(t.id)}
             className={[
-              "relative flex-1 px-3 py-3 font-display text-sm uppercase tracking-widest transition-colors sm:text-base",
+              "relative flex-1 px-3 py-2.5 font-display text-sm uppercase tracking-widest transition-colors sm:text-base",
               "focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-oxblood",
               active ? "bg-oxblood text-primary-foreground" : "text-tobacco hover:bg-tobacco/10",
               i > 0 ? "border-l border-tobacco/40" : "",
@@ -311,6 +309,12 @@ function StartCard({ onStart }: { onStart: () => void }) {
 
 /* ------------------------------ Tuner Panel ------------------------------ */
 
+function median(nums: number[]): number {
+  const s = [...nums].sort((a, b) => a - b);
+  const m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+
 function TunerPanel({
   pitch,
   preset,
@@ -328,7 +332,6 @@ function TunerPanel({
     if (preset.id === "chroma") {
       targetMidi = detected.midi;
     } else {
-      // Closest string
       let best = preset.strings[0];
       let dist = Infinity;
       for (const s of preset.strings) {
@@ -339,13 +342,12 @@ function TunerPanel({
     }
   }
 
-  let cents = 0;
+  let rawCents = 0;
   let displayName = "—";
   let displayOctave: number | string = "";
   if (detected && targetMidi != null) {
     const targetFreq = noteToFreq(targetMidi);
-    cents = Math.round(1200 * Math.log2(pitch / targetFreq));
-    cents = Math.max(-50, Math.min(50, cents));
+    rawCents = 1200 * Math.log2(pitch / targetFreq);
     const targetName = NOTE_NAMES[(targetMidi + 1200) % 12];
     const octave = Math.floor(targetMidi / 12) - 1;
     displayName = targetName;
@@ -355,50 +357,44 @@ function TunerPanel({
     displayOctave = detected.octave;
   }
 
-  const inTune = detected && Math.abs(cents) <= 5;
-  const color = inTune
-    ? "var(--amber-hot)"
-    : Math.abs(cents) > 20
-    ? "var(--oxblood)"
-    : "var(--denim)";
+  // Smooth the cents readout: rolling median of last 5 + light EMA.
+  const centsHistoryRef = useRef<number[]>([]);
+  const smoothedCentsRef = useRef<number>(0);
+  const lastCentsRef = useRef<number | null>(null);
+
+  if (detected && targetMidi != null) {
+    const h = centsHistoryRef.current;
+    h.push(rawCents);
+    if (h.length > 5) h.shift();
+    const med = median(h);
+    smoothedCentsRef.current = smoothedCentsRef.current * 0.55 + med * 0.45;
+    lastCentsRef.current = smoothedCentsRef.current;
+  } else {
+    centsHistoryRef.current = [];
+  }
+
+  const cents = detected
+    ? Math.max(-50, Math.min(50, Math.round(smoothedCentsRef.current)))
+    : lastCentsRef.current != null
+    ? Math.max(-50, Math.min(50, Math.round(lastCentsRef.current)))
+    : null;
+
+  const inTune = detected && cents != null && Math.abs(cents) <= 5;
 
   return (
-    <section aria-labelledby="tuner-heading" className="space-y-1">
+    <section aria-labelledby="tuner-heading" className="space-y-4">
       <h2 id="tuner-heading" className="sr-only">Tuner</h2>
 
       <PresetSelector value={preset.id} onChange={onPresetChange} />
 
-      <VuMeter cents={detected ? cents : null} inTune={!!inTune} />
-
-      <div className="text-center">
-        <div
-          className={[
-            "font-display leading-none transition-colors",
-            "text-[4rem] sm:text-[6rem]",
-            detected ? "" : "text-tobacco/40",
-          ].join(" ")}
-          style={{ color: detected ? color : undefined }}
-        >
-          {displayName}
-          {detected && (
-            <sub className="ml-1 font-vintage text-lg tracking-normal align-baseline">
-              {displayOctave}
-            </sub>
-          )}
-        </div>
-        <div className="font-vintage text-sm uppercase tracking-[0.3em] text-tobacco">
-          {detected
-            ? inTune
-              ? "In tune"
-              : `${cents > 0 ? "+" : ""}${cents} cents ${cents > 0 ? "sharp" : "flat"}`
-            : "Play a string"}
-        </div>
-        {detected && (
-          <div className="font-vintage text-xs text-tobacco/70">
-            {pitch.toFixed(1)} Hz
-          </div>
-        )}
-      </div>
+      <VuMeter
+        cents={cents}
+        inTune={!!inTune}
+        noteName={displayName}
+        noteOctave={displayOctave}
+        active={!!detected}
+        hz={detected ? pitch : null}
+      />
 
       {preset.id !== "chroma" && (
         <StringDots preset={preset} detectedMidi={detected?.midi ?? null} />
@@ -459,28 +455,153 @@ function StringDots({
   );
 }
 
-/* ---------------------------- VU-style meter ----------------------------- */
+/* --------------------- Vintage tube-amp VU meter ------------------------ */
 
-function VuMeter({ cents, inTune }: { cents: number | null; inTune: boolean }) {
-  // Needle angle: -50 cents => -45deg, +50 cents => +45deg
-  const angle = cents == null ? 0 : (cents / 50) * 45;
-  const glow = inTune ? "glow-amber" : "";
+function VuMeter({
+  cents,
+  inTune,
+  noteName,
+  noteOctave,
+  active,
+  hz,
+}: {
+  cents: number | null;
+  inTune: boolean;
+  noteName: string;
+  noteOctave: number | string;
+  active: boolean;
+  hz: number | null;
+}) {
+  // Needle angle: -50 cents => -45deg, +50 cents => +45deg. Clamp.
+  const targetAngle =
+    cents == null ? 0 : Math.max(-45, Math.min(45, (cents / 50) * 45));
+
+  // Damped needle (spring settle). Skip animation for reduced-motion users.
+  const [angle, setAngle] = useState(0);
+  useEffect(() => {
+    const reduce =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) {
+      setAngle(targetAngle);
+      return;
+    }
+    let raf = 0;
+    let current = angle;
+    let velocity = 0;
+    const stiffness = 0.14;
+    const damping = 0.72;
+    const step = () => {
+      const force = (targetAngle - current) * stiffness;
+      velocity = (velocity + force) * damping;
+      current = current + velocity;
+      setAngle(current);
+      if (Math.abs(velocity) > 0.02 || Math.abs(targetAngle - current) > 0.1) {
+        raf = requestAnimationFrame(step);
+      } else {
+        setAngle(targetAngle);
+      }
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [targetAngle]);
+
+  const noteColor = active
+    ? inTune
+      ? "var(--amber-hot)"
+      : "var(--ink)"
+    : "oklch(0.6 0.03 60 / 0.4)";
+
+  const statusText = !active
+    ? "Play a string"
+    : inTune
+    ? "In tune"
+    : cents != null
+    ? `${cents > 0 ? "+" : ""}${cents} cents ${cents > 0 ? "sharp" : "flat"}`
+    : "Play a string";
+
   return (
-    <div className="mx-auto w-full max-w-sm">
+    <div className="mx-auto w-full max-w-md">
+      {/* Faceplate */}
       <div
-        className="relative aspect-[2/1] overflow-hidden rounded-t-full border-2 border-tobacco/60 bg-[radial-gradient(ellipse_at_center_bottom,_oklch(0.88_0.03_85)_0%,_oklch(0.78_0.04_75)_60%,_oklch(0.62_0.05_60)_100%)] shadow-[inset_0_-10px_20px_oklch(0.3_0.04_50/0.35)]"
+        className={[
+          "relative rounded-md border-2 p-4 transition-colors",
+          "shadow-[0_2px_0_rgba(0,0,0,0.15),inset_0_1px_0_rgba(255,255,255,0.5),inset_0_-14px_28px_rgba(0,0,0,0.12)]",
+          inTune ? "border-amber-hot/70" : "border-tobacco/60",
+        ].join(" ")}
+        style={{
+          background: inTune
+            ? "radial-gradient(ellipse at 50% 30%, rgba(218,65,67,0.14) 0%, rgba(237,232,222,0.9) 55%, rgba(237,232,222,0.95) 100%)"
+            : "radial-gradient(ellipse at 50% 30%, rgba(237,232,222,0.95) 0%, rgba(220,214,200,0.95) 100%)",
+        }}
       >
-        {/* tick marks */}
-        <svg viewBox="0 0 200 100" className="absolute inset-0 h-full w-full">
-          {Array.from({ length: 11 }).map((_, i) => {
-            const t = (i - 5) / 5; // -1..1
+        {/* corner rivets */}
+        <span className="absolute left-2 top-2 h-1.5 w-1.5 rounded-full bg-tobacco/50 shadow-[inset_0_1px_1px_rgba(0,0,0,0.4)]" />
+        <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-tobacco/50 shadow-[inset_0_1px_1px_rgba(0,0,0,0.4)]" />
+        <span className="absolute left-2 bottom-2 h-1.5 w-1.5 rounded-full bg-tobacco/50 shadow-[inset_0_1px_1px_rgba(0,0,0,0.4)]" />
+        <span className="absolute right-2 bottom-2 h-1.5 w-1.5 rounded-full bg-tobacco/50 shadow-[inset_0_1px_1px_rgba(0,0,0,0.4)]" />
+
+        {/* Big note readout — the main event */}
+        <div className="pointer-events-none absolute inset-x-0 top-3 flex justify-center">
+          <div className="text-center">
+            <div
+              className="font-display leading-none transition-colors"
+              style={{
+                color: noteColor,
+                fontSize: "clamp(3.5rem, 14vw, 5.5rem)",
+                textShadow: inTune
+                  ? "0 0 24px rgba(218,65,67,0.55)"
+                  : "0 1px 0 rgba(0,0,0,0.08)",
+              }}
+            >
+              {noteName}
+              {active && noteOctave !== "" && (
+                <sub className="ml-1 font-vintage text-base tracking-normal align-baseline text-tobacco">
+                  {noteOctave}
+                </sub>
+              )}
+            </div>
+            {active && inTune && (
+              <div className="mt-0.5 inline-block rounded-sm border border-amber-hot/70 bg-amber-hot/10 px-1.5 py-0.5 font-vintage text-[0.55rem] uppercase tracking-[0.3em] text-amber-hot">
+                In Tune
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Meter arc SVG */}
+        <svg
+          viewBox="0 0 200 120"
+          className="mt-24 h-auto w-full"
+          aria-hidden="true"
+        >
+          {/* subtle glass highlight */}
+          <defs>
+            <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="rgba(255,255,255,0.35)" />
+              <stop offset="60%" stopColor="rgba(255,255,255,0)" />
+            </linearGradient>
+            <radialGradient id="glow" cx="50%" cy="100%" r="60%">
+              <stop offset="0%" stopColor="rgba(218,65,67,0.45)" />
+              <stop offset="70%" stopColor="rgba(218,65,67,0)" />
+            </radialGradient>
+          </defs>
+
+          {inTune && <rect x="0" y="0" width="200" height="120" fill="url(#glow)" />}
+
+          {/* tick marks */}
+          {Array.from({ length: 21 }).map((_, i) => {
+            const t = (i - 10) / 10; // -1..1
             const a = (t * 45 * Math.PI) / 180;
-            const r1 = 78;
-            const r2 = i === 5 ? 62 : i % 5 === 0 ? 66 : 70;
+            const r1 = 92;
+            const isCenter = i === 10;
+            const isMajor = i % 5 === 0;
+            const r2 = isCenter ? 70 : isMajor ? 76 : 82;
             const cx = 100 + Math.sin(a) * r1;
-            const cy = 95 - Math.cos(a) * r1;
+            const cy = 112 - Math.cos(a) * r1;
             const cx2 = 100 + Math.sin(a) * r2;
-            const cy2 = 95 - Math.cos(a) * r2;
+            const cy2 = 112 - Math.cos(a) * r2;
             return (
               <line
                 key={i}
@@ -488,31 +609,74 @@ function VuMeter({ cents, inTune }: { cents: number | null; inTune: boolean }) {
                 y1={cy}
                 x2={cx2}
                 y2={cy2}
-                stroke={i === 5 ? "var(--oxblood)" : "var(--ink)"}
-                strokeWidth={i === 5 ? 1.6 : 0.8}
-                opacity={0.85}
+                stroke={isCenter ? "var(--oxblood)" : "var(--ink)"}
+                strokeWidth={isCenter ? 2 : isMajor ? 1.2 : 0.6}
+                opacity={isCenter ? 1 : isMajor ? 0.85 : 0.55}
+                strokeLinecap="round"
               />
             );
           })}
-          {/* labels */}
-          <text x="18" y="92" fontSize="7" fill="var(--tobacco)" fontFamily="Special Elite">
-            ♭ flat
+
+          {/* scale labels */}
+          <text x="18" y="108" fontSize="6" fill="var(--tobacco)" fontFamily="Barlow" letterSpacing="1">
+            −50
           </text>
-          <text x="150" y="92" fontSize="7" fill="var(--tobacco)" fontFamily="Special Elite">
-            sharp ♯
+          <text x="168" y="108" fontSize="6" fill="var(--tobacco)" fontFamily="Barlow" letterSpacing="1">
+            +50
           </text>
+          <text
+            x="100"
+            y="60"
+            fontSize="5"
+            fill="var(--tobacco)"
+            fontFamily="Barlow"
+            letterSpacing="2"
+            textAnchor="middle"
+          >
+            CENTS
+          </text>
+
+          {/* Needle */}
+          <g
+            style={{
+              transform: `rotate(${angle}deg)`,
+              transformOrigin: "100px 112px",
+              transition: "none",
+              filter: inTune
+                ? "drop-shadow(0 0 8px rgba(218,65,67,0.85))"
+                : "drop-shadow(0 1px 1px rgba(0,0,0,0.35))",
+            }}
+          >
+            <polygon
+              points="99.4,112 100.6,112 100.15,26 99.85,26"
+              fill="var(--ink)"
+            />
+            <polygon
+              points="99.85,26 100.15,26 100,18"
+              fill={inTune ? "var(--amber-hot)" : "var(--oxblood)"}
+            />
+          </g>
+
+          {/* pivot cap */}
+          <circle cx="100" cy="112" r="6" fill="var(--ink)" />
+          <circle cx="100" cy="112" r="3" fill="var(--tobacco)" />
+          <circle cx="100" cy="110.5" r="1" fill="rgba(255,255,255,0.5)" />
+
+          {/* glass highlight */}
+          <rect x="0" y="0" width="200" height="60" fill="url(#glass)" opacity="0.5" />
         </svg>
 
-        {/* Needle */}
-        <div
-          className={`absolute bottom-[5%] left-1/2 h-[85%] w-[3px] origin-bottom rounded-full bg-ink transition-transform duration-150 ease-out ${glow}`}
-          style={{
-            transform: `translateX(-50%) rotate(${angle}deg)`,
-            backgroundColor: inTune ? "var(--amber-hot)" : "var(--ink)",
-          }}
-        />
-        {/* Pivot */}
-        <div className="absolute bottom-[3%] left-1/2 h-4 w-4 -translate-x-1/2 rounded-full border-2 border-ink bg-tobacco shadow-[0_0_0_3px_oklch(0.35_0.05_55/0.4)]" />
+        {/* Status line */}
+        <div className="mt-1 text-center">
+          <div className="font-vintage text-xs uppercase tracking-[0.3em] text-tobacco">
+            {statusText}
+          </div>
+          {active && hz != null && (
+            <div className="font-vintage text-[0.65rem] text-tobacco/70">
+              {hz.toFixed(1)} Hz
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -529,7 +693,7 @@ function NotePanel({ pitch, held }: { pitch: number; held: { midi: number; freq:
   } : null;
 
   return (
-    <section className="space-y-8 text-center" aria-labelledby="note-heading">
+    <section className="space-y-6 text-center" aria-labelledby="note-heading">
       <h2 id="note-heading" className="sr-only">Note identifier</h2>
 
       <div>
@@ -537,7 +701,7 @@ function NotePanel({ pitch, held }: { pitch: number; held: { midi: number; freq:
           Live pitch
         </div>
         <div
-          className="mt-2 font-display text-[8rem] leading-none text-denim sm:text-[12rem]"
+          className="mt-2 font-display text-[7rem] leading-none text-denim sm:text-[10rem]"
           style={{ color: live ? undefined : "oklch(0.6 0.03 60 / 0.4)" }}
         >
           {live ? live.name : "—"}
@@ -578,13 +742,14 @@ function NotePanel({ pitch, held }: { pitch: number; held: { midi: number; freq:
 
 /* ------------------------------ Chord Panel ----------------------------- */
 
+const CHORD_CONFIDENCE_THRESHOLD = 0.55;
+
 function ChordPanel({ chord }: { chord: { label: string; confidence: number } | null }) {
   const conf = chord?.confidence ?? 0;
-  const confLabel =
-    conf > 0.7 ? "Sounds right" : conf > 0.45 ? "Best guess" : "Hard to tell";
+  const confident = !!chord && conf >= CHORD_CONFIDENCE_THRESHOLD;
 
   return (
-    <section className="space-y-6" aria-labelledby="chord-heading">
+    <section className="space-y-5" aria-labelledby="chord-heading">
       <div className="flex items-center justify-center gap-2">
         <h2 id="chord-heading" className="font-display text-xl uppercase tracking-widest text-tobacco">
           Chord
@@ -595,19 +760,18 @@ function ChordPanel({ chord }: { chord: { label: string; confidence: number } | 
       </div>
 
       <p className="mx-auto max-w-md text-center font-serif text-sm text-tobacco">
-        Strum an open chord and hold it. This one's a bit rough — best on ringing majors and
-        minors. Muted or heavily distorted chords will fool it.
+        Works best on open, ringing chords — one strum at a time. Major, minor, and 7th only.
       </p>
 
       <div className="text-center">
         <div
-          className="font-display leading-none text-[7rem] sm:text-[10rem]"
-          style={{ color: chord ? "var(--oxblood)" : "oklch(0.6 0.03 60 / 0.4)" }}
+          className="font-display leading-none text-[6rem] sm:text-[9rem]"
+          style={{ color: confident ? "var(--oxblood)" : "oklch(0.6 0.03 60 / 0.4)" }}
         >
-          {chord?.label ?? "—"}
+          {confident ? chord!.label : "—"}
         </div>
         <div className="mt-2 font-vintage text-sm uppercase tracking-[0.3em] text-tobacco">
-          {chord ? confLabel : "Strum a chord"}
+          {confident ? "Sounds right" : chord ? "Listening…" : "Strum a chord"}
         </div>
       </div>
 
