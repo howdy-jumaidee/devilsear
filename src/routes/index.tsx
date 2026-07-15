@@ -222,7 +222,7 @@ function DevilsEarTuner() {
               {mode === "note" && <NotePanel pitch={pitch} held={heldNote} />}
               {mode === "chord" && <ChordPanel chord={chord} />}
 
-              <div className="mt-8 flex justify-center">
+              <div className="mt-4 flex justify-center">
                 <button
                   onClick={stop}
                   className="rounded-sm border border-tobacco/50 bg-transparent px-4 py-2 font-vintage text-sm text-tobacco transition-colors hover:bg-tobacco/10"
@@ -363,7 +363,7 @@ function TunerPanel({
     : "var(--denim)";
 
   return (
-    <section aria-labelledby="tuner-heading" className="space-y-6">
+    <section aria-labelledby="tuner-heading" className="space-y-1">
       <h2 id="tuner-heading" className="sr-only">Tuner</h2>
 
       <PresetSelector value={preset.id} onChange={onPresetChange} />
@@ -374,19 +374,19 @@ function TunerPanel({
         <div
           className={[
             "font-display leading-none transition-colors",
-            "text-[7rem] sm:text-[10rem]",
+            "text-[4rem] sm:text-[6rem]",
             detected ? "" : "text-tobacco/40",
           ].join(" ")}
           style={{ color: detected ? color : undefined }}
         >
           {displayName}
           {detected && (
-            <sub className="ml-1 font-vintage text-2xl tracking-normal align-baseline">
+            <sub className="ml-1 font-vintage text-lg tracking-normal align-baseline">
               {displayOctave}
             </sub>
           )}
         </div>
-        <div className="mt-2 font-vintage text-sm uppercase tracking-[0.3em] text-tobacco">
+        <div className="font-vintage text-sm uppercase tracking-[0.3em] text-tobacco">
           {detected
             ? inTune
               ? "In tune"
@@ -394,7 +394,7 @@ function TunerPanel({
             : "Play a string"}
         </div>
         {detected && (
-          <div className="mt-1 font-vintage text-xs text-tobacco/70">
+          <div className="font-vintage text-xs text-tobacco/70">
             {pitch.toFixed(1)} Hz
           </div>
         )}
@@ -440,14 +440,14 @@ function StringDots({
   detectedMidi: number | null;
 }) {
   return (
-    <div className="flex justify-center gap-3">
+    <div className="flex justify-center gap-2">
       {preset.strings.map((s, i) => {
         const on = detectedMidi === s.midi;
         return (
           <div
             key={i}
             className={[
-              "flex h-9 w-9 items-center justify-center rounded-full border-2 font-display text-sm transition-colors",
+              "flex h-8 w-8 items-center justify-center rounded-full border-2 font-display text-sm transition-colors",
               on ? "border-amber-hot bg-amber-hot text-ink" : "border-tobacco/40 text-tobacco",
             ].join(" ")}
           >
@@ -466,7 +466,7 @@ function VuMeter({ cents, inTune }: { cents: number | null; inTune: boolean }) {
   const angle = cents == null ? 0 : (cents / 50) * 45;
   const glow = inTune ? "glow-amber" : "";
   return (
-    <div className="mx-auto w-full max-w-lg">
+    <div className="mx-auto w-full max-w-sm">
       <div
         className="relative aspect-[2/1] overflow-hidden rounded-t-full border-2 border-tobacco/60 bg-[radial-gradient(ellipse_at_center_bottom,_oklch(0.88_0.03_85)_0%,_oklch(0.78_0.04_75)_60%,_oklch(0.62_0.05_60)_100%)] shadow-[inset_0_-10px_20px_oklch(0.3_0.04_50/0.35)]"
       >
@@ -500,17 +500,6 @@ function VuMeter({ cents, inTune }: { cents: number | null; inTune: boolean }) {
           </text>
           <text x="150" y="92" fontSize="7" fill="var(--tobacco)" fontFamily="Special Elite">
             sharp ♯
-          </text>
-          <text
-            x="100"
-            y="30"
-            fontSize="8"
-            textAnchor="middle"
-            fill="var(--oxblood)"
-            fontFamily="Rye"
-            letterSpacing="1"
-          >
-            IN TUNE
           </text>
         </svg>
 
@@ -637,7 +626,7 @@ function ChordPanel({ chord }: { chord: { label: string; confidence: number } | 
 
 function Footer() {
   return (
-    <footer className="mt-16 border-t border-tobacco/30 pt-4 text-center">
+    <footer className="mt-8 border-t border-tobacco/30 pt-4 text-center">
       <div className="font-vintage text-[0.65rem] uppercase tracking-[0.35em] text-tobacco/80">
         By Johnny Devils
       </div>
