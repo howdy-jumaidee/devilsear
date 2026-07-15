@@ -11,7 +11,7 @@ import {
 } from "../lib/audio-engine";
 
 export const Route = createFileRoute("/")({
-  component: JohnnyDevilsTuner,
+  component: DevilsEarTuner,
   head: () => ({
     meta: [
       { title: "Devils Ear — Tuner, Note & Chord" },
