@@ -53,7 +53,7 @@
   --color-muted-ink: var(--brand-muted);
   --color-amber-hot: var(--brand-amber);
 
-  --font-display: "Bad Gringo", "Oswald", "Anton", "Impact", sans-serif;
+  --font-display: "Bad Gringo", "Oswald", "Impact", "Haettenschweiler", "Arial Narrow Bold", sans-serif;
   --font-serif: "Barlow", system-ui, sans-serif;
   --font-mono-vintage: "Barlow", system-ui, sans-serif;
 }
