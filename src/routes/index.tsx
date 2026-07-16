@@ -82,11 +82,14 @@ function DevilsEarTuner() {
 
   // Note-mode: hold strongest recent note
   const holdRef = useRef<{ midi: number; count: number; freq: number }>({ midi: -1, count: 0, freq: -1 });
+  const heldSilenceRef = useRef<number>(0);
   const [heldNote, setHeldNote] = useState<{ midi: number; freq: number } | null>(null);
 
   // Chord mode
   const chromaSmoothedRef = useRef<number[]>(new Array(12).fill(0));
+  const chordSilenceRef = useRef<number>(0);
   const [chord, setChord] = useState<{ label: string; confidence: number } | null>(null);
+
 
   const start = useCallback(async () => {
     setError(null);
