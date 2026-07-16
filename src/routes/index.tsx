@@ -82,11 +82,14 @@ function DevilsEarTuner() {
 
   // Note-mode: hold strongest recent note
   const holdRef = useRef<{ midi: number; count: number; freq: number }>({ midi: -1, count: 0, freq: -1 });
+  const heldSilenceRef = useRef<number>(0);
   const [heldNote, setHeldNote] = useState<{ midi: number; freq: number } | null>(null);
 
   // Chord mode
   const chromaSmoothedRef = useRef<number[]>(new Array(12).fill(0));
+  const chordSilenceRef = useRef<number>(0);
   const [chord, setChord] = useState<{ label: string; confidence: number } | null>(null);
+
 
   const start = useCallback(async () => {
     setError(null);
@@ -147,10 +150,12 @@ function DevilsEarTuner() {
               if (midi === hold.midi) {
                 hold.count += 1;
                 hold.freq = smoothedPitchRef.current;
+                heldSilenceRef.current = 0;
               } else {
                 hold.midi = midi;
                 hold.count = 1;
                 hold.freq = smoothedPitchRef.current;
+                heldSilenceRef.current = 0;
               }
               if (hold.count >= 6) {
                 setHeldNote({ midi: hold.midi, freq: hold.freq });
@@ -161,6 +166,16 @@ function DevilsEarTuner() {
             if (smoothedPitchRef.current > 0) {
               setPitch(-1);
               smoothedPitchRef.current = -1;
+            }
+            if (mode === "note") {
+              heldSilenceRef.current += 1;
+              // ~2s at 60fps
+              if (heldSilenceRef.current > 120) {
+                if (holdRef.current.midi !== -1) {
+                  holdRef.current = { midi: -1, count: 0, freq: -1 };
+                }
+                setHeldNote((h) => (h ? null : h));
+              }
             }
           }
         }
@@ -173,11 +188,24 @@ function DevilsEarTuner() {
           rms = Math.sqrt(rms / timeBuf.length);
         }
         if (spec && rms > 0.015) {
+          chordSilenceRef.current = 0;
           const chroma = computeChroma(spec, engine.sampleRate, engine.fftSize);
           const s = chromaSmoothedRef.current;
           for (let i = 0; i < 12; i++) s[i] = s[i] * 0.7 + chroma[i] * 0.3;
           const guess = bestChord(s);
           if (guess) setChord(guess);
+        } else {
+          chordSilenceRef.current += 1;
+          const s = chromaSmoothedRef.current;
+          // Short silence: decay smoothing toward zero so next strum starts clean.
+          if (chordSilenceRef.current > 8) {
+            for (let i = 0; i < 12; i++) s[i] *= 0.85;
+          }
+          // Sustained silence (~1.5s): clear any stale chord display.
+          if (chordSilenceRef.current > 90) {
+            for (let i = 0; i < 12; i++) s[i] = 0;
+            setChord((c) => (c ? null : c));
+          }
         }
       }
 
@@ -188,6 +216,7 @@ function DevilsEarTuner() {
       if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
     };
   }, [running, mode]);
+
 
   useEffect(() => () => engineRef.current?.stop(), []);
 
@@ -327,20 +356,46 @@ function TunerPanel({
   // Determine target note
   const detected = pitch > 0 ? freqToNote(pitch) : null;
 
+  // Hysteresis: keep the previously locked target unless another string is
+  // clearly closer (by > ~1.5 semitones margin), so a string being tuned far
+  // from pitch doesn't flip mid-tune to a neighbor.
+  const lockedTargetRef = useRef<number | null>(null);
+  // Reset lock when preset changes.
+  useEffect(() => {
+    lockedTargetRef.current = null;
+  }, [preset.id]);
+
   let targetMidi: number | null = null;
   if (detected) {
     if (preset.id === "chroma") {
       targetMidi = detected.midi;
     } else {
-      let best = preset.strings[0];
-      let dist = Infinity;
+      const detectedPos = detected.midi + detected.cents / 100;
+      let nearest = preset.strings[0];
+      let nearestDist = Infinity;
       for (const s of preset.strings) {
-        const d = Math.abs(detected.midi + detected.cents / 100 - s.midi);
-        if (d < dist) { dist = d; best = s; }
+        const d = Math.abs(detectedPos - s.midi);
+        if (d < nearestDist) { nearestDist = d; nearest = s; }
       }
-      targetMidi = best.midi;
+      const locked = lockedTargetRef.current;
+      const lockedStillValid =
+        locked != null && preset.strings.some((s) => s.midi === locked);
+      if (!lockedStillValid) {
+        lockedTargetRef.current = nearest.midi;
+        targetMidi = nearest.midi;
+      } else {
+        const lockedDist = Math.abs(detectedPos - locked!);
+        // Switch only if the new candidate is clearly closer.
+        if (lockedDist - nearestDist > 1.5) {
+          lockedTargetRef.current = nearest.midi;
+          targetMidi = nearest.midi;
+        } else {
+          targetMidi = locked!;
+        }
+      }
     }
   }
+
 
   let rawCents = 0;
   let displayName = "—";
