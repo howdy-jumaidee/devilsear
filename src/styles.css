@@ -48,12 +48,12 @@
   /* Legacy token aliases kept so existing components map to the brand palette */
   --color-paper: var(--brand-cream);
   --color-ink: var(--brand-black);
-  --color-oxblood: var(--brand-amber);
-  --color-denim: var(--brand-rust);
-  --color-tobacco: var(--brand-muted);
+  --color-accent-amber: var(--brand-amber);
+  --color-accent-rust: var(--brand-rust);
+  --color-muted-ink: var(--brand-muted);
   --color-amber-hot: var(--brand-amber);
 
-  --font-display: "Bad Gringo", "Oswald", "Anton", "Impact", sans-serif;
+  --font-display: "Bad Gringo", "Oswald", "Impact", "Haettenschweiler", "Arial Narrow Bold", sans-serif;
   --font-serif: "Barlow", system-ui, sans-serif;
   --font-mono-vintage: "Barlow", system-ui, sans-serif;
 }
@@ -72,9 +72,9 @@
   /* Legacy aliases */
   --paper: var(--brand-cream);
   --ink: var(--brand-black);
-  --oxblood: var(--brand-amber);
-  --denim: var(--brand-rust);
-  --tobacco: var(--brand-muted);
+  --accent-amber: var(--brand-amber);
+  --accent-rust: var(--brand-rust);
+  --muted-ink: var(--brand-muted);
   --amber-hot: var(--brand-amber);
 
   --background: var(--brand-cream);
