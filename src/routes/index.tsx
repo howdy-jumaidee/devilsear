@@ -129,18 +129,45 @@ function DevilsEarTuner() {
   }, []);
 
 
-  // Main animation loop
+  // Main animation loop (with idle auto-pause)
   useEffect(() => {
     if (!running) return;
+
+    // Paused: run a light-touch RMS check a few times per second and resume
+    // the full rAF loop as soon as sound crosses the gate again. The mic
+    // stream stays live — this only cuts the per-frame detection work.
+    if (paused) {
+      const iv = setInterval(() => {
+        const engine = engineRef.current;
+        const buf = engine?.getTimeDomain();
+        if (!buf) return;
+        let rms = 0;
+        for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i];
+        rms = Math.sqrt(rms / buf.length);
+        if (rms > 0.012) {
+          // Reset transient state so resume doesn't glitch the needle.
+          idleFramesRef.current = 0;
+          smoothedPitchRef.current = -1;
+          chordSilenceRef.current = 0;
+          heldSilenceRef.current = 0;
+          setPaused(false);
+        }
+      }, 250);
+      return () => clearInterval(iv);
+    }
+
     const loop = () => {
       const engine = engineRef.current;
       if (!engine) return;
+
+      let sawSignal = false;
 
       if (mode === "tuner" || mode === "note") {
         const buf = engine.getTimeDomain();
         if (buf) {
           const f = autoCorrelate(buf, engine.sampleRate);
           if (f > 0) {
+            sawSignal = true;
             const smoothing = mode === "note" ? 0.85 : 0.6;
             if (smoothedPitchRef.current > 0) {
               smoothedPitchRef.current =
@@ -194,6 +221,7 @@ function DevilsEarTuner() {
           rms = Math.sqrt(rms / timeBuf.length);
         }
         if (spec && rms > 0.015) {
+          sawSignal = true;
           chordSilenceRef.current = 0;
           const chroma = computeChroma(spec, engine.sampleRate, engine.fftSize);
           const s = chromaSmoothedRef.current;
@@ -215,13 +243,25 @@ function DevilsEarTuner() {
         }
       }
 
+      // Idle auto-pause: ~20s of continuous silence -> drop to low-power watcher.
+      if (sawSignal) {
+        idleFramesRef.current = 0;
+      } else {
+        idleFramesRef.current += 1;
+        if (idleFramesRef.current > 60 * 20) {
+          setPaused(true);
+          return; // stop scheduling frames; effect will re-run in paused branch
+        }
+      }
+
       rafRef.current = requestAnimationFrame(loop);
     };
     rafRef.current = requestAnimationFrame(loop);
     return () => {
       if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
     };
-  }, [running, mode]);
+  }, [running, mode, paused]);
+
 
 
   useEffect(() => () => engineRef.current?.stop(), []);
