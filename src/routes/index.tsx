@@ -119,12 +119,15 @@ function DevilsEarTuner() {
     engineRef.current?.stop();
     engineRef.current = null;
     setRunning(false);
+    setPaused(false);
+    idleFramesRef.current = 0;
     setPitch(-1);
     smoothedPitchRef.current = -1;
     setHeldNote(null);
     setChord(null);
     chromaSmoothedRef.current = new Array(12).fill(0);
   }, []);
+
 
   // Main animation loop
   useEffect(() => {
