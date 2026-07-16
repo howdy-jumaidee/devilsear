@@ -71,9 +71,11 @@ const PRESETS: Preset[] = [
 function DevilsEarTuner() {
   const [mode, setMode] = useState<Mode>("tuner");
   const [running, setRunning] = useState(false);
+  const [paused, setPaused] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const engineRef = useRef<AudioEngine | null>(null);
   const rafRef = useRef<number | null>(null);
+  const idleFramesRef = useRef<number>(0);
 
   const [pitch, setPitch] = useState<number>(-1);
   const smoothedPitchRef = useRef<number>(-1);
@@ -89,6 +91,7 @@ function DevilsEarTuner() {
   const chromaSmoothedRef = useRef<number[]>(new Array(12).fill(0));
   const chordSilenceRef = useRef<number>(0);
   const [chord, setChord] = useState<{ label: string; confidence: number } | null>(null);
+
 
 
   const start = useCallback(async () => {
