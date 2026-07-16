@@ -150,10 +150,12 @@ function DevilsEarTuner() {
               if (midi === hold.midi) {
                 hold.count += 1;
                 hold.freq = smoothedPitchRef.current;
+                heldSilenceRef.current = 0;
               } else {
                 hold.midi = midi;
                 hold.count = 1;
                 hold.freq = smoothedPitchRef.current;
+                heldSilenceRef.current = 0;
               }
               if (hold.count >= 6) {
                 setHeldNote({ midi: hold.midi, freq: hold.freq });
@@ -164,6 +166,16 @@ function DevilsEarTuner() {
             if (smoothedPitchRef.current > 0) {
               setPitch(-1);
               smoothedPitchRef.current = -1;
+            }
+            if (mode === "note") {
+              heldSilenceRef.current += 1;
+              // ~2s at 60fps
+              if (heldSilenceRef.current > 120) {
+                if (holdRef.current.midi !== -1) {
+                  holdRef.current = { midi: -1, count: 0, freq: -1 };
+                }
+                setHeldNote((h) => (h ? null : h));
+              }
             }
           }
         }
@@ -176,11 +188,24 @@ function DevilsEarTuner() {
           rms = Math.sqrt(rms / timeBuf.length);
         }
         if (spec && rms > 0.015) {
+          chordSilenceRef.current = 0;
           const chroma = computeChroma(spec, engine.sampleRate, engine.fftSize);
           const s = chromaSmoothedRef.current;
           for (let i = 0; i < 12; i++) s[i] = s[i] * 0.7 + chroma[i] * 0.3;
           const guess = bestChord(s);
           if (guess) setChord(guess);
+        } else {
+          chordSilenceRef.current += 1;
+          const s = chromaSmoothedRef.current;
+          // Short silence: decay smoothing toward zero so next strum starts clean.
+          if (chordSilenceRef.current > 8) {
+            for (let i = 0; i < 12; i++) s[i] *= 0.85;
+          }
+          // Sustained silence (~1.5s): clear any stale chord display.
+          if (chordSilenceRef.current > 90) {
+            for (let i = 0; i < 12; i++) s[i] = 0;
+            setChord((c) => (c ? null : c));
+          }
         }
       }
 
@@ -191,6 +216,7 @@ function DevilsEarTuner() {
       if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
     };
   }, [running, mode]);
+
 
   useEffect(() => () => engineRef.current?.stop(), []);
 
