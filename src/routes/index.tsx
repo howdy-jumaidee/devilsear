@@ -356,20 +356,46 @@ function TunerPanel({
   // Determine target note
   const detected = pitch > 0 ? freqToNote(pitch) : null;
 
+  // Hysteresis: keep the previously locked target unless another string is
+  // clearly closer (by > ~1.5 semitones margin), so a string being tuned far
+  // from pitch doesn't flip mid-tune to a neighbor.
+  const lockedTargetRef = useRef<number | null>(null);
+  // Reset lock when preset changes.
+  useEffect(() => {
+    lockedTargetRef.current = null;
+  }, [preset.id]);
+
   let targetMidi: number | null = null;
   if (detected) {
     if (preset.id === "chroma") {
       targetMidi = detected.midi;
     } else {
-      let best = preset.strings[0];
-      let dist = Infinity;
+      const detectedPos = detected.midi + detected.cents / 100;
+      let nearest = preset.strings[0];
+      let nearestDist = Infinity;
       for (const s of preset.strings) {
-        const d = Math.abs(detected.midi + detected.cents / 100 - s.midi);
-        if (d < dist) { dist = d; best = s; }
+        const d = Math.abs(detectedPos - s.midi);
+        if (d < nearestDist) { nearestDist = d; nearest = s; }
       }
-      targetMidi = best.midi;
+      const locked = lockedTargetRef.current;
+      const lockedStillValid =
+        locked != null && preset.strings.some((s) => s.midi === locked);
+      if (!lockedStillValid) {
+        lockedTargetRef.current = nearest.midi;
+        targetMidi = nearest.midi;
+      } else {
+        const lockedDist = Math.abs(detectedPos - locked!);
+        // Switch only if the new candidate is clearly closer.
+        if (lockedDist - nearestDist > 1.5) {
+          lockedTargetRef.current = nearest.midi;
+          targetMidi = nearest.midi;
+        } else {
+          targetMidi = locked!;
+        }
+      }
     }
   }
+
 
   let rawCents = 0;
   let displayName = "—";
