@@ -296,6 +296,16 @@ function DevilsEarTuner() {
               {mode === "note" && <NotePanel pitch={pitch} held={heldNote} />}
               {mode === "chord" && <ChordPanel chord={chord} />}
 
+              {paused && (
+                <p
+                  role="status"
+                  aria-live="polite"
+                  className="mt-3 text-center font-vintage text-xs uppercase tracking-[0.3em] text-tobacco/70"
+                >
+                  Resting — play to wake
+                </p>
+              )}
+
               <div className="mt-5 flex justify-center">
                 <button
                   onClick={stop}
@@ -304,6 +314,7 @@ function DevilsEarTuner() {
                   Stop listening
                 </button>
               </div>
+
             </>
           )}
         </main>
