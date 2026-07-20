@@ -165,10 +165,14 @@ function DevilsEarTuner() {
       if (mode === "tuner" || mode === "note") {
         const buf = engine.getTimeDomain();
         if (buf) {
-          const f = autoCorrelate(buf, engine.sampleRate);
-          if (f > 0) {
+          const { freq: f, clarity } = autoCorrelate(buf, engine.sampleRate);
+          // Clarity gate: reject noise-flicker where NSDF has no clear peak.
+          const CLARITY_MIN = 0.9;
+          if (f > 0 && clarity >= CLARITY_MIN) {
             sawSignal = true;
-            const smoothing = mode === "note" ? 0.85 : 0.6;
+            // Note mode keeps heavier smoothing (steady-note focus);
+            // tuner is lighter so the needle feels snappy.
+            const smoothing = mode === "note" ? 0.85 : 0.5;
             if (smoothedPitchRef.current > 0) {
               smoothedPitchRef.current =
                 smoothedPitchRef.current * smoothing + f * (1 - smoothing);
@@ -195,14 +199,14 @@ function DevilsEarTuner() {
               }
             }
           } else {
-            // fade out
+            // No confident pitch: drop the reading immediately so the needle
+            // eases back to center instead of freezing on a stale value.
             if (smoothedPitchRef.current > 0) {
               setPitch(-1);
               smoothedPitchRef.current = -1;
             }
             if (mode === "note") {
               heldSilenceRef.current += 1;
-              // ~2s at 60fps
               if (heldSilenceRef.current > 120) {
                 if (holdRef.current.midi !== -1) {
                   holdRef.current = { midi: -1, count: 0, freq: -1 };
