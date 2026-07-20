@@ -75,21 +75,25 @@ function DevilsEarTuner() {
   const [error, setError] = useState<string | null>(null);
   const engineRef = useRef<AudioEngine | null>(null);
   const rafRef = useRef<number | null>(null);
-  const idleFramesRef = useRef<number>(0);
+  // Time-based silence tracking: everything the loop bails on after N seconds
+  // uses wall-clock durations so 60Hz and 120Hz displays behave identically.
+  const lastSignalAtRef = useRef<number>(0);
 
   const [pitch, setPitch] = useState<number>(-1);
   const smoothedPitchRef = useRef<number>(-1);
   const [presetId, setPresetId] = useState<string>("standard");
   const preset = useMemo(() => PRESETS.find((p) => p.id === presetId)!, [presetId]);
 
-  // Note-mode: hold strongest recent note
-  const holdRef = useRef<{ midi: number; count: number; freq: number }>({ midi: -1, count: 0, freq: -1 });
-  const heldSilenceRef = useRef<number>(0);
+  // Note-mode: hold strongest recent note (time-based lock + vibrato tolerance).
+  const holdRef = useRef<{ midi: number; freq: number; startTs: number }>({
+    midi: -1,
+    freq: -1,
+    startTs: 0,
+  });
   const [heldNote, setHeldNote] = useState<{ midi: number; freq: number } | null>(null);
 
   // Chord mode
   const chromaSmoothedRef = useRef<number[]>(new Array(12).fill(0));
-  const chordSilenceRef = useRef<number>(0);
   const [chord, setChord] = useState<{ label: string; confidence: number } | null>(null);
 
 
@@ -120,9 +124,10 @@ function DevilsEarTuner() {
     engineRef.current = null;
     setRunning(false);
     setPaused(false);
-    idleFramesRef.current = 0;
+    lastSignalAtRef.current = 0;
     setPitch(-1);
     smoothedPitchRef.current = -1;
+    holdRef.current = { midi: -1, freq: -1, startTs: 0 };
     setHeldNote(null);
     setChord(null);
     chromaSmoothedRef.current = new Array(12).fill(0);
@@ -146,19 +151,32 @@ function DevilsEarTuner() {
         rms = Math.sqrt(rms / buf.length);
         if (rms > 0.012) {
           // Reset transient state so resume doesn't glitch the needle.
-          idleFramesRef.current = 0;
+          lastSignalAtRef.current = performance.now();
           smoothedPitchRef.current = -1;
-          chordSilenceRef.current = 0;
-          heldSilenceRef.current = 0;
           setPaused(false);
         }
       }, 250);
       return () => clearInterval(iv);
     }
 
+    // Time thresholds (ms) — behavior at 60Hz matches the previous frame
+    // counters; 120Hz displays now behave identically because we no longer
+    // count frames.
+    const IDLE_PAUSE_MS = 20_000;
+    const NOTE_RELEASE_MS = 2_000;
+    const CHORD_DECAY_MS = 130;
+    const CHORD_CLEAR_MS = 1_500;
+    const HOLD_LOCK_MS = 100;
+    // Same-note tolerance for the held-note lock: ±0.6 semitones so light
+    // vibrato / bends that cross a MIDI boundary don't reset the hold.
+    const HOLD_TOLERANCE_SEMITONES = 0.6;
+
+    lastSignalAtRef.current = performance.now();
+
     const loop = () => {
       const engine = engineRef.current;
       if (!engine) return;
+      const now = performance.now();
 
       let sawSignal = false;
 
@@ -182,19 +200,27 @@ function DevilsEarTuner() {
             setPitch(smoothedPitchRef.current);
 
             if (mode === "note") {
-              const { midi } = freqToNote(smoothedPitchRef.current);
+              const smoothed = smoothedPitchRef.current;
+              const { midi } = freqToNote(smoothed);
               const hold = holdRef.current;
-              if (midi === hold.midi) {
-                hold.count += 1;
-                hold.freq = smoothedPitchRef.current;
-                heldSilenceRef.current = 0;
+              // Vibrato-tolerant lock: keep the current hold as long as the
+              // detected pitch stays within ±0.6 semitones of the hold's
+              // center frequency, even if the rounded MIDI differs.
+              const withinTolerance =
+                hold.startTs > 0 &&
+                hold.freq > 0 &&
+                Math.abs(12 * Math.log2(smoothed / hold.freq)) <=
+                  HOLD_TOLERANCE_SEMITONES;
+              if (withinTolerance) {
+                // Nudge the center slightly toward the new sample so slow
+                // drift is tracked, but keep midi/startTs pinned.
+                hold.freq = hold.freq * 0.9 + smoothed * 0.1;
               } else {
                 hold.midi = midi;
-                hold.count = 1;
-                hold.freq = smoothedPitchRef.current;
-                heldSilenceRef.current = 0;
+                hold.freq = smoothed;
+                hold.startTs = now;
               }
-              if (hold.count >= 6) {
+              if (now - hold.startTs >= HOLD_LOCK_MS) {
                 setHeldNote({ midi: hold.midi, freq: hold.freq });
               }
             }
@@ -206,10 +232,10 @@ function DevilsEarTuner() {
               smoothedPitchRef.current = -1;
             }
             if (mode === "note") {
-              heldSilenceRef.current += 1;
-              if (heldSilenceRef.current > 120) {
+              const silenceMs = now - lastSignalAtRef.current;
+              if (silenceMs > NOTE_RELEASE_MS) {
                 if (holdRef.current.midi !== -1) {
-                  holdRef.current = { midi: -1, count: 0, freq: -1 };
+                  holdRef.current = { midi: -1, freq: -1, startTs: 0 };
                 }
                 setHeldNote((h) => (h ? null : h));
               }
@@ -226,21 +252,21 @@ function DevilsEarTuner() {
         }
         if (spec && rms > 0.015) {
           sawSignal = true;
-          chordSilenceRef.current = 0;
           const chroma = computeChroma(spec, engine.sampleRate, engine.fftSize);
           const s = chromaSmoothedRef.current;
           for (let i = 0; i < 12; i++) s[i] = s[i] * 0.7 + chroma[i] * 0.3;
           const guess = bestChord(s);
           if (guess) setChord(guess);
         } else {
-          chordSilenceRef.current += 1;
+          const silenceMs = now - lastSignalAtRef.current;
           const s = chromaSmoothedRef.current;
-          // Short silence: decay smoothing toward zero so next strum starts clean.
-          if (chordSilenceRef.current > 8) {
+          // Short silence (~130ms): decay smoothing toward zero so the next
+          // strum starts clean.
+          if (silenceMs > CHORD_DECAY_MS) {
             for (let i = 0; i < 12; i++) s[i] *= 0.85;
           }
           // Sustained silence (~1.5s): clear any stale chord display.
-          if (chordSilenceRef.current > 90) {
+          if (silenceMs > CHORD_CLEAR_MS) {
             for (let i = 0; i < 12; i++) s[i] = 0;
             setChord((c) => (c ? null : c));
           }
@@ -249,13 +275,10 @@ function DevilsEarTuner() {
 
       // Idle auto-pause: ~20s of continuous silence -> drop to low-power watcher.
       if (sawSignal) {
-        idleFramesRef.current = 0;
-      } else {
-        idleFramesRef.current += 1;
-        if (idleFramesRef.current > 60 * 20) {
-          setPaused(true);
-          return; // stop scheduling frames; effect will re-run in paused branch
-        }
+        lastSignalAtRef.current = now;
+      } else if (now - lastSignalAtRef.current > IDLE_PAUSE_MS) {
+        setPaused(true);
+        return; // stop scheduling frames; effect will re-run in paused branch
       }
 
       rafRef.current = requestAnimationFrame(loop);
@@ -780,7 +803,7 @@ function VuMeter({
         </svg>
 
         {/* Status line */}
-        <div className="mt-1 text-center">
+        <div role="status" aria-live="polite" className="mt-1 text-center">
           <div className="font-vintage text-xs uppercase tracking-[0.3em] text-muted-ink">
             {statusText}
           </div>
@@ -814,6 +837,9 @@ function NotePanel({ pitch, held }: { pitch: number; held: { midi: number; freq:
           Live pitch
         </div>
         <div
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
           className="mt-2 font-display text-[7rem] leading-none text-accent-rust sm:text-[10rem]"
           style={{ color: live ? undefined : "oklch(0.6 0.03 60 / 0.4)" }}
         >
@@ -833,7 +859,12 @@ function NotePanel({ pitch, held }: { pitch: number; held: { midi: number; freq:
         <div className="font-vintage text-xs uppercase tracking-[0.3em] text-muted-ink">
           Held note
         </div>
-        <div className="mt-1 font-display text-5xl text-accent-amber">
+        <div
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          className="mt-1 font-display text-5xl text-accent-amber"
+        >
           {holdNote ? (
             <>
               {holdNote.name}
@@ -876,7 +907,7 @@ function ChordPanel({ chord }: { chord: { label: string; confidence: number } | 
         Works best on open, ringing chords — one strum at a time. Major, minor, and 7th only.
       </p>
 
-      <div className="text-center">
+      <div role="status" aria-live="polite" aria-atomic="true" className="text-center">
         <div
           className="font-display leading-none text-[6rem] sm:text-[9rem]"
           style={{ color: confident ? "var(--accent-amber)" : "oklch(0.6 0.03 60 / 0.4)" }}
