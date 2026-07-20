@@ -165,10 +165,14 @@ function DevilsEarTuner() {
       if (mode === "tuner" || mode === "note") {
         const buf = engine.getTimeDomain();
         if (buf) {
-          const f = autoCorrelate(buf, engine.sampleRate);
-          if (f > 0) {
+          const { freq: f, clarity } = autoCorrelate(buf, engine.sampleRate);
+          // Clarity gate: reject noise-flicker where NSDF has no clear peak.
+          const CLARITY_MIN = 0.9;
+          if (f > 0 && clarity >= CLARITY_MIN) {
             sawSignal = true;
-            const smoothing = mode === "note" ? 0.85 : 0.6;
+            // Note mode keeps heavier smoothing (steady-note focus);
+            // tuner is lighter so the needle feels snappy.
+            const smoothing = mode === "note" ? 0.85 : 0.5;
             if (smoothedPitchRef.current > 0) {
               smoothedPitchRef.current =
                 smoothedPitchRef.current * smoothing + f * (1 - smoothing);
@@ -195,14 +199,14 @@ function DevilsEarTuner() {
               }
             }
           } else {
-            // fade out
+            // No confident pitch: drop the reading immediately so the needle
+            // eases back to center instead of freezing on a stale value.
             if (smoothedPitchRef.current > 0) {
               setPitch(-1);
               smoothedPitchRef.current = -1;
             }
             if (mode === "note") {
               heldSilenceRef.current += 1;
-              // ~2s at 60fps
               if (heldSilenceRef.current > 120) {
                 if (holdRef.current.midi !== -1) {
                   holdRef.current = { midi: -1, count: 0, freq: -1 };
@@ -469,27 +473,24 @@ function TunerPanel({
     displayOctave = detected.octave;
   }
 
-  // Smooth the cents readout: rolling median of last 5 + light EMA.
+  // Light median-of-3 on cents to reject single-frame outliers. No EMA on
+  // top — the needle spring already smooths visually, and stacked smoothing
+  // was making the meter feel over-damped.
   const centsHistoryRef = useRef<number[]>([]);
-  const smoothedCentsRef = useRef<number>(0);
-  const lastCentsRef = useRef<number | null>(null);
 
+  let cents: number | null = null;
   if (detected && targetMidi != null) {
     const h = centsHistoryRef.current;
     h.push(rawCents);
-    if (h.length > 5) h.shift();
+    if (h.length > 3) h.shift();
     const med = median(h);
-    smoothedCentsRef.current = smoothedCentsRef.current * 0.55 + med * 0.45;
-    lastCentsRef.current = smoothedCentsRef.current;
+    cents = Math.max(-50, Math.min(50, Math.round(med)));
   } else {
+    // No active detection: clear history so the next note starts clean, and
+    // let the meter rest at 0 (needle eases to center) instead of freezing
+    // on the last reading.
     centsHistoryRef.current = [];
   }
-
-  const cents = detected
-    ? Math.max(-50, Math.min(50, Math.round(smoothedCentsRef.current)))
-    : lastCentsRef.current != null
-    ? Math.max(-50, Math.min(50, Math.round(lastCentsRef.current)))
-    : null;
 
   const inTune = detected && cents != null && Math.abs(cents) <= 5;
 

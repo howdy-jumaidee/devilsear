@@ -16,87 +16,91 @@ export function noteToFreq(midi: number) {
   return 440 * Math.pow(2, (midi - 69) / 12);
 }
 
-// Autocorrelation (ACF2+ style) with explicit octave-doubling guard —
-// reliable for low guitar strings (E2 ~ 82 Hz).
-// Performance: downsamples by 4x and bounds lag search to the 40–2000 Hz
-// range, cutting the naive O(N²) work by roughly an order of magnitude
-// per axis without changing detection behavior.
-export function autoCorrelate(buf: Float32Array, sampleRate: number): number {
-  const SIZE = buf.length;
+// Pitch detection via the McLeod Pitch Method (Normalized Square
+// Difference Function). Runs at the full sample rate for maximum cents
+// resolution on the low strings (E2 ~82 Hz, A2 ~110 Hz), and picks the
+// first NSDF key maximum above 0.9 × highest to avoid the classic
+// octave-doubling error that plagues plain autocorrelation.
+// Returns { freq, clarity } where clarity is the NSDF peak height (0..1).
+export function autoCorrelate(
+  buf: Float32Array,
+  sampleRate: number,
+): { freq: number; clarity: number } {
+  // Use up to 4096 samples of the 8192 buffer: ~93 ms at 44.1 kHz — still
+  // ~7.5 periods of low E, and keeps the O(W·τ) work under budget.
+  const SIZE = Math.min(buf.length, 4096);
+
+  // Volume gate (raised slightly to reject room hum / hiss).
   let rms = 0;
   for (let i = 0; i < SIZE; i++) rms += buf[i] * buf[i];
   rms = Math.sqrt(rms / SIZE);
-  if (rms < 0.008) return -1; // volume gate
+  if (rms < 0.01) return { freq: -1, clarity: 0 };
 
-  // Downsample by 4 with a boxcar average as a cheap anti-alias low-pass.
-  // Guitar/voice pitch tops out ~2 kHz, well under the new Nyquist (~5.5 kHz).
-  const DS = 4;
-  const dsRate = sampleRate / DS;
-  const dsLen = Math.floor(SIZE / DS);
-  const ds = new Float32Array(dsLen);
-  for (let i = 0; i < dsLen; i++) {
-    const base = i * DS;
-    ds[i] = (buf[base] + buf[base + 1] + buf[base + 2] + buf[base + 3]) * 0.25;
-  }
+  // Lag bounds for 40–2000 Hz.
+  const minLag = Math.max(2, Math.floor(sampleRate / 2000));
+  const maxLag = Math.min(SIZE - 2, Math.ceil(sampleRate / 40));
+  if (maxLag <= minLag) return { freq: -1, clarity: 0 };
 
-  // Trim silence at ends (in downsampled domain)
-  const thres = 0.2;
-  let r1 = 0, r2 = dsLen - 1;
-  for (let i = 0; i < dsLen / 2; i++) if (Math.abs(ds[i]) < thres) { r1 = i; break; }
-  for (let i = 1; i < dsLen / 2; i++) if (Math.abs(ds[dsLen - i]) < thres) { r2 = dsLen - i; break; }
-  const trimmed = ds.subarray(r1, r2);
-  const N = trimmed.length;
-  if (N < 4) return -1;
-
-  // Bound the lag search to the 40–2000 Hz range we actually care about.
-  const minLag = Math.max(2, Math.floor(dsRate / 2000));
-  const maxLag = Math.min(N - 2, Math.ceil(dsRate / 40));
-  if (maxLag <= minLag) return -1;
-
-  const c = new Float32Array(maxLag + 2);
-  for (let i = minLag; i <= maxLag + 1 && i < N; i++) {
-    let sum = 0;
-    const limit = N - i;
-    for (let j = 0; j < limit; j++) sum += trimmed[j] * trimmed[j + i];
-    c[i] = sum;
-  }
-
-  // Skip past the initial descending region (starting at minLag)
-  let d = minLag;
-  while (d < maxLag && c[d] > c[d + 1]) d++;
-
-  let maxval = -1, maxpos = -1;
-  for (let i = d; i <= maxLag; i++) {
-    if (c[i] > maxval) { maxval = c[i]; maxpos = i; }
-  }
-  if (maxpos <= 0) return -1;
-  let T0 = maxpos;
-
-  // Octave-doubling guard, bounded to our lag window.
-  const T2 = T0 * 2;
-  if (T2 <= maxLag) {
-    let localMax = -1;
-    let localPos = -1;
-    const lo = Math.max(d, Math.floor(T2 * 0.97));
-    const hi = Math.min(maxLag, Math.ceil(T2 * 1.03));
-    for (let i = lo; i <= hi; i++) {
-      if (c[i] > localMax) { localMax = c[i]; localPos = i; }
+  // NSDF(τ) = 2·Σ x[j]·x[j+τ] / Σ (x[j]² + x[j+τ]²)
+  const nsdf = new Float32Array(maxLag + 2);
+  for (let tau = minLag; tau <= maxLag; tau++) {
+    let acf = 0;
+    let m = 0;
+    const N = SIZE - tau;
+    for (let j = 0; j < N; j++) {
+      const a = buf[j];
+      const b = buf[j + tau];
+      acf += a * b;
+      m += a * a + b * b;
     }
-    if (localPos > 0 && localMax > maxval * 0.85) {
-      T0 = localPos;
-      maxval = localMax;
+    nsdf[tau] = m > 0 ? (2 * acf) / m : 0;
+  }
+
+  // Key maxima: highest sample within each positive region of NSDF
+  // (bounded by positive-going zero crossings).
+  const maxima: number[] = [];
+  let tau = minLag;
+  // Skip the initial descending region (NSDF starts near 1 at low τ).
+  while (tau < maxLag && nsdf[tau] > 0) tau++;
+  while (tau < maxLag) {
+    while (tau < maxLag && nsdf[tau] <= 0) tau++;
+    let peakTau = -1;
+    let peakVal = -Infinity;
+    while (tau < maxLag && nsdf[tau] > 0) {
+      if (nsdf[tau] > peakVal) {
+        peakVal = nsdf[tau];
+        peakTau = tau;
+      }
+      tau++;
+    }
+    if (peakTau > 0) maxima.push(peakTau);
+  }
+  if (maxima.length === 0) return { freq: -1, clarity: 0 };
+
+  // Pick the first key maximum ≥ 0.9 × highest — the MPM octave-robust choice.
+  let highest = 0;
+  for (const t of maxima) if (nsdf[t] > highest) highest = nsdf[t];
+  const threshold = 0.9 * highest;
+  let chosen = maxima[0];
+  for (const t of maxima) {
+    if (nsdf[t] >= threshold) {
+      chosen = t;
+      break;
     }
   }
 
-  // Parabolic interpolation for sub-sample accuracy
-  const x1 = c[T0 - 1] ?? c[T0], x2 = c[T0], x3 = c[T0 + 1] ?? c[T0];
-  const a = (x1 + x3 - 2 * x2) / 2;
-  const b = (x3 - x1) / 2;
-  if (a) T0 = T0 - b / (2 * a);
+  // Parabolic interpolation around the chosen peak.
+  const y1 = nsdf[chosen - 1] ?? nsdf[chosen];
+  const y2 = nsdf[chosen];
+  const y3 = nsdf[chosen + 1] ?? nsdf[chosen];
+  const denom = y1 - 2 * y2 + y3;
+  let tRefined = chosen;
+  if (denom !== 0) tRefined = chosen + (0.5 * (y1 - y3)) / denom;
 
-  const freq = dsRate / T0;
-  if (freq < 40 || freq > 2000) return -1;
-  return freq;
+  const clarity = Math.max(0, Math.min(1, y2));
+  const freq = sampleRate / tRefined;
+  if (freq < 40 || freq > 2000) return { freq: -1, clarity };
+  return { freq, clarity };
 }
 
 
