@@ -473,27 +473,24 @@ function TunerPanel({
     displayOctave = detected.octave;
   }
 
-  // Smooth the cents readout: rolling median of last 5 + light EMA.
+  // Light median-of-3 on cents to reject single-frame outliers. No EMA on
+  // top — the needle spring already smooths visually, and stacked smoothing
+  // was making the meter feel over-damped.
   const centsHistoryRef = useRef<number[]>([]);
-  const smoothedCentsRef = useRef<number>(0);
-  const lastCentsRef = useRef<number | null>(null);
 
+  let cents: number | null = null;
   if (detected && targetMidi != null) {
     const h = centsHistoryRef.current;
     h.push(rawCents);
-    if (h.length > 5) h.shift();
+    if (h.length > 3) h.shift();
     const med = median(h);
-    smoothedCentsRef.current = smoothedCentsRef.current * 0.55 + med * 0.45;
-    lastCentsRef.current = smoothedCentsRef.current;
+    cents = Math.max(-50, Math.min(50, Math.round(med)));
   } else {
+    // No active detection: clear history so the next note starts clean, and
+    // let the meter rest at 0 (needle eases to center) instead of freezing
+    // on the last reading.
     centsHistoryRef.current = [];
   }
-
-  const cents = detected
-    ? Math.max(-50, Math.min(50, Math.round(smoothedCentsRef.current)))
-    : lastCentsRef.current != null
-    ? Math.max(-50, Math.min(50, Math.round(lastCentsRef.current)))
-    : null;
 
   const inTune = detected && cents != null && Math.abs(cents) <= 5;
 
