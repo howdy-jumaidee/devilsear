@@ -907,7 +907,7 @@ function ChordPanel({ chord }: { chord: { label: string; confidence: number } | 
         Works best on open, ringing chords — one strum at a time. Major, minor, and 7th only.
       </p>
 
-      <div className="text-center">
+      <div role="status" aria-live="polite" aria-atomic="true" className="text-center">
         <div
           className="font-display leading-none text-[6rem] sm:text-[9rem]"
           style={{ color: confident ? "var(--accent-amber)" : "oklch(0.6 0.03 60 / 0.4)" }}
