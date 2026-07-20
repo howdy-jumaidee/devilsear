@@ -214,12 +214,23 @@ export class AudioEngine {
     this.freqBuf = new Float32Array(this.analyser.frequencyBinCount);
     this.source = this.ctx.createMediaStreamSource(stream);
     this.source.connect(this.analyser);
+    // iOS Safari (and any browser that hands back a suspended context) will
+    // return silence from getFloatTimeDomainData until resume() runs.
+    try {
+      await this.ctx.resume();
+    } catch {
+      // ignore — start() should still succeed even if resume rejects.
+    }
   }
 
   stop() {
     this.source?.disconnect();
     this.stream?.getTracks().forEach((t) => t.stop());
-    this.ctx?.close();
+    try {
+      this.ctx?.close();
+    } catch {
+      // Closing an already-closed context throws — safe to ignore.
+    }
     this.ctx = null;
     this.analyser = null;
     this.source = null;
