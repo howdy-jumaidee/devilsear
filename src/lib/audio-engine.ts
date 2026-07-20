@@ -159,18 +159,28 @@ export function bestChord(chroma: number[]): { label: string; confidence: number
   const norm = Math.sqrt(chroma.reduce((s, x) => s + x * x, 0));
   if (norm < 0.01) return null;
   const c = chroma.map((x) => x / norm);
-  let best = { label: "", score: -1 };
-  let second = -1;
+  // Track the true top-two cosine scores in one pass. When a new best is
+  // found, demote the previous best to second so `second` is always the
+  // second-highest dot product across all templates.
+  let bestLabel = "";
+  let bestScore = -Infinity;
+  let secondScore = -Infinity;
   for (const t of ALL_TEMPLATES) {
     let dot = 0;
     for (let i = 0; i < 12; i++) dot += c[i] * t.vec[i];
-    if (dot > best.score) { second = best.score; best = { label: t.label, score: dot }; }
-    else if (dot > second) { second = dot; }
+    if (dot > bestScore) {
+      secondScore = bestScore;
+      bestScore = dot;
+      bestLabel = t.label;
+    } else if (dot > secondScore) {
+      secondScore = dot;
+    }
   }
-  // Confidence blends absolute match strength with margin over runner-up.
-  const margin = best.score - second;
-  const confidence = Math.max(0, Math.min(1, best.score * 0.6 + margin * 2.5));
-  return { label: best.label, confidence };
+  if (bestScore < 0) return null;
+  const runnerUp = secondScore === -Infinity ? 0 : secondScore;
+  const margin = bestScore - runnerUp;
+  const confidence = Math.max(0, Math.min(1, bestScore * 0.6 + margin * 2.5));
+  return { label: bestLabel, confidence };
 }
 
 export class AudioEngine {
