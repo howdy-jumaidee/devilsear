@@ -75,21 +75,25 @@ function DevilsEarTuner() {
   const [error, setError] = useState<string | null>(null);
   const engineRef = useRef<AudioEngine | null>(null);
   const rafRef = useRef<number | null>(null);
-  const idleFramesRef = useRef<number>(0);
+  // Time-based silence tracking: everything the loop bails on after N seconds
+  // uses wall-clock durations so 60Hz and 120Hz displays behave identically.
+  const lastSignalAtRef = useRef<number>(0);
 
   const [pitch, setPitch] = useState<number>(-1);
   const smoothedPitchRef = useRef<number>(-1);
   const [presetId, setPresetId] = useState<string>("standard");
   const preset = useMemo(() => PRESETS.find((p) => p.id === presetId)!, [presetId]);
 
-  // Note-mode: hold strongest recent note
-  const holdRef = useRef<{ midi: number; count: number; freq: number }>({ midi: -1, count: 0, freq: -1 });
-  const heldSilenceRef = useRef<number>(0);
+  // Note-mode: hold strongest recent note (time-based lock + vibrato tolerance).
+  const holdRef = useRef<{ midi: number; freq: number; startTs: number }>({
+    midi: -1,
+    freq: -1,
+    startTs: 0,
+  });
   const [heldNote, setHeldNote] = useState<{ midi: number; freq: number } | null>(null);
 
   // Chord mode
   const chromaSmoothedRef = useRef<number[]>(new Array(12).fill(0));
-  const chordSilenceRef = useRef<number>(0);
   const [chord, setChord] = useState<{ label: string; confidence: number } | null>(null);
 
 
