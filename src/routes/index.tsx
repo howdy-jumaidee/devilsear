@@ -837,6 +837,9 @@ function NotePanel({ pitch, held }: { pitch: number; held: { midi: number; freq:
           Live pitch
         </div>
         <div
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
           className="mt-2 font-display text-[7rem] leading-none text-accent-rust sm:text-[10rem]"
           style={{ color: live ? undefined : "oklch(0.6 0.03 60 / 0.4)" }}
         >
@@ -856,7 +859,12 @@ function NotePanel({ pitch, held }: { pitch: number; held: { midi: number; freq:
         <div className="font-vintage text-xs uppercase tracking-[0.3em] text-muted-ink">
           Held note
         </div>
-        <div className="mt-1 font-display text-5xl text-accent-amber">
+        <div
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          className="mt-1 font-display text-5xl text-accent-amber"
+        >
           {holdNote ? (
             <>
               {holdNote.name}
