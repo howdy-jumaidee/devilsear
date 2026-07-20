@@ -803,7 +803,7 @@ function VuMeter({
         </svg>
 
         {/* Status line */}
-        <div className="mt-1 text-center">
+        <div role="status" aria-live="polite" className="mt-1 text-center">
           <div className="font-vintage text-xs uppercase tracking-[0.3em] text-muted-ink">
             {statusText}
           </div>
