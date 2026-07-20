@@ -124,9 +124,10 @@ function DevilsEarTuner() {
     engineRef.current = null;
     setRunning(false);
     setPaused(false);
-    idleFramesRef.current = 0;
+    lastSignalAtRef.current = 0;
     setPitch(-1);
     smoothedPitchRef.current = -1;
+    holdRef.current = { midi: -1, freq: -1, startTs: 0 };
     setHeldNote(null);
     setChord(null);
     chromaSmoothedRef.current = new Array(12).fill(0);
