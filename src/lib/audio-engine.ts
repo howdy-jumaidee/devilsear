@@ -16,6 +16,13 @@ export function noteToFreq(midi: number) {
   return 440 * Math.pow(2, (midi - 69) / 12);
 }
 
+// Minimum NSDF peak height (clarity) for a pitch reading to be trusted by
+// callers. Low strings fit fewer periods in the analysis window, so their
+// clarity is inherently lower (a fast-decaying low E measures ~0.77–0.89),
+// while broadband noise sits at ~0.05. 0.7 keeps every legitimate string —
+// including a fast-decaying low E — while still rejecting noise by ~10×.
+export const CLARITY_MIN = 0.7;
+
 // Pitch detection via the McLeod Pitch Method (Normalized Square
 // Difference Function). Runs at the full sample rate for maximum cents
 // resolution on the low strings (E2 ~82 Hz, A2 ~110 Hz), and picks the

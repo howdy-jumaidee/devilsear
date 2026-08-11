@@ -4,6 +4,7 @@ import {
   AudioEngine,
   autoCorrelate,
   bestChord,
+  CLARITY_MIN,
   computeChroma,
   freqToNote,
   noteToFreq,
@@ -185,7 +186,6 @@ function DevilsEarTuner() {
         if (buf) {
           const { freq: f, clarity } = autoCorrelate(buf, engine.sampleRate);
           // Clarity gate: reject noise-flicker where NSDF has no clear peak.
-          const CLARITY_MIN = 0.9;
           if (f > 0 && clarity >= CLARITY_MIN) {
             sawSignal = true;
             // Note mode keeps heavier smoothing (steady-note focus);
