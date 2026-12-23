@@ -10,7 +10,6 @@ Size: S is under an hour of agent work, M is one session, L should be split. Who
 |---|---|---|---|---|
 | DE-01 | Disconnect GitHub in Lovable, then merge | A push to `main` no longer shows up in Lovable | Dee | S |
 | DE-02 | Host on Vercel | The production address loads, the mic works on a phone, the share image shows in a link preview | Dee, Opus | S |
-| DE-03 | Settle the Bad Gringo licence | Licence bought and font added, or wordmark replaced | Dee | S |
 | DE-04 | Unpublish the Lovable version | The old address no longer serves the app. Only after DE-02 | Dee | S |
 
 ## Phase 2: A new look
@@ -25,7 +24,7 @@ Size: S is under an hour of agent work, M is one session, L should be split. Who
 | DE-15 | Note and chord screens | Match the approved design | Mistral | M |
 | DE-16 | Start, blocked mic, no mic and error screens | Each says what happened and what to do | Mistral | S |
 | DE-17 | Accessibility pass | Contrast at AA, keyboard works, screen reader is not flooded by live updates | Opus | S |
-| DE-18 | Host the text font ourselves | No calls to Google Fonts | Mistral | S |
+| DE-18 | Host the font ourselves | Geist served from the repo with its licence file. No calls to Google. Oswald and Barlow gone, share image redone | Mistral | S |
 
 ## Phase 3: An engine you can trust (parked)
 
@@ -57,7 +56,7 @@ Starts when the new UI is done. The repo is already public, but without a licenc
 
 | ID | Task | Done when | Who | Size |
 |---|---|---|---|---|
-| DE-50 | MIT licence | `LICENSE` in the root with the name Dee chooses, and `license` set in `package.json`. The Bad Gringo font and the Johnny Devils name and logo are listed as not covered | Dee, Opus | S |
+| DE-50 | MIT licence | `LICENSE` in the root with the name Dee chooses, and `license` set in `package.json`. The Johnny Devils name and logo are listed as not covered. Fonts keep their own open licence | Dee, Opus | S |
 | DE-51 | New README for GitHub | Screenshots of the new UI, live link, what it does, how to run it, how to help | Opus | S |
 | DE-52 | `CONTRIBUTING.md` | A newcomer can go from clone to pull request. Engine changes must show a score before and after | Opus | S |
 | DE-53 | How the sound engine works | One page in `docs/ENGINE.md`: pitch, chords, known weak spots | Neon | M |
@@ -77,3 +76,4 @@ Starts when the new UI is done. The repo is already public, but without a licenc
 | ID | Task | Date |
 |---|---|---|
 | DE-00 | Remove Lovable from code and build, `briefs/01` | 23 Dec 2026 |
+| DE-03 | Drop Bad Gringo, open Google fonts only | 23 Dec 2026 |

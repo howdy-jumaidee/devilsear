@@ -25,10 +25,6 @@ The microphone only works on `localhost` or over https.
 
 The build targets Vercel when it runs there. Set `SITE_URL` if the share image should use a custom domain. Without it, Vercel's production domain is used.
 
-## Font
-
-Headings use Bad Gringo. The file is not in this repo because its licence is not confirmed. Without it, headings fall back to Oswald. To see the real one locally, put the file at `public/fonts/BadGringo.otf`.
-
 ## Project docs
 
 - [PRD](docs/PRD.md): what we are building and for whom

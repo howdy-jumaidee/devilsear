@@ -19,7 +19,7 @@ The typical moment: phone on a music stand or an amp, both hands on the guitar, 
 
 1. The note and chord shown are right. If the app is unsure, it says so.
 2. The answer can be read from a metre away.
-3. It feels like a quiet, expensive instrument. Reference: Apple, Legora.
+3. It feels like a quiet, expensive instrument. Reference: Apple, Legora. Open Google fonts only.
 4. The project runs without Lovable.
 5. It is open source under MIT, so others can help improve it, above all the sound engine.
 
@@ -81,7 +81,6 @@ Sound never leaves the device. On Vercel, the site counts visits with Vercel Ana
 ## Risks
 
 - **Phone mics are weak in the bass.** Low E and chord roots suffer. Real recordings from phones come first for this reason.
-- **Font licence.** Bad Gringo is free for personal use only. A commercial licence is sold by the designer. The wordmark depends on it.
 - **Two live versions.** The old one stays on devilsear.lovable.app until the new host is live.
 
 ## Open questions

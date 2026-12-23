@@ -4,21 +4,36 @@ Dee and Opus settle this together. No building until one screen is approved.
 
 Dee's words: more luxurious, Apple and Legora like. The current UI is ugly.
 
-## Starting position, to argue with
+## Settled by Dee
 
-- Remove the cream paper, film grain, rivets, fake amp meter and boxed tabs.
-- Keep the red `#DA4143` and the Bad Gringo wordmark. Everything else in one quiet sans.
-- One thing per screen: the note, very large. The meter supports it.
-- Red means one thing only. Suggestion: in tune.
-- Built for a phone on a music stand, read from a metre away.
+- Very Apple and Legora. Same family as her other product, values below.
+- Open Google fonts only. No western display font, not even for the name.
 
-## Decide
+## Starting values
 
-1. Light, dark or both
+| What | Value |
+|---|---|
+| Font | Geist, with Geist Mono for Hz and cents. Weights 400 and 500 only, never bold |
+| Background | `#F7F7F4`, flat. Cards `#FFFFFF` |
+| Text | `#26251E`, quiet text `#6B6B66` |
+| Lines | 1px `#E6E5E0` |
+| Accent | Red `#DA4143`, for one meaning only. Suggestion: in tune |
+| Radius | 20px cards, full pill for buttons and mode switch |
+| Shadow | One soft shadow at most, `0 1px 2px` and `0 12px 32px`, under 8 percent |
+| Motion | 120 to 250 ms, `cubic-bezier(0.2, 0, 0, 1)` |
+
+The name is set in Geist 500. Sentence case everywhere, no spaced capitals.
+
+Take away: cream paper, film grain, rivets, amp meter, boxed tabs, glow.
+
+One thing per screen: the note, very large. The meter supports it. Built for a phone on a music stand, read from a metre away.
+
+## Still open
+
+1. Light only, or light and dark
 2. What the meter is: line, arc, or the note itself moving
 3. What in tune feels like
 4. Whether tuner, note and chord stay as three modes
-5. Typeface
 
 ## Output
 

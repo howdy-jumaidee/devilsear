@@ -8,7 +8,6 @@ Last updated 23 Dec 2026.
 
 - [ ] Disconnect GitHub inside the Lovable project, then merge the pull request (DE-01)
 - [ ] Import the repo in Vercel and pick a domain (DE-02)
-- [ ] Bad Gringo: do you have the commercial licence? (DE-03)
 - [ ] Read the PRD. Say yes or change the lines marked (assumption)
 
 ## Now: 1. Free from Lovable
@@ -33,6 +32,7 @@ MIT licence, a new README and a clear way to help, above all with the sound engi
 
 ## Done
 
+- [x] 23 Dec 2026: Bad Gringo is gone. Open Google fonts only, Dee decided
 - [x] 23 Dec 2026: build, error reporting and share image no longer depend on Lovable
 - [x] 23 Dec 2026: README, PRD, roadmap, backlog, agent rules, automatic checks on every pull request
 - [x] 11 Aug 2026: low E no longer drops out (clarity gate 0.9 to 0.7)
