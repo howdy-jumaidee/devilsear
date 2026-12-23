@@ -297,11 +297,9 @@ function DevilsEarTuner() {
           {error && (
             <div
               role="alert"
-              className="mb-5 rounded-md border border-accent-amber/40 bg-accent-amber/10 p-4 text-sm text-accent-amber"
+              className="mb-5 rounded-md border border-red/40 bg-red/10 p-4 text-sm text-red"
             >
-              <strong className="block font-display text-base tracking-wide">
-                Can't hear you.
-              </strong>
+              <strong className="block font-sans text-base tracking-wide">Can't hear you.</strong>
               <span className="mt-1 block text-ink/80">{error}</span>
             </div>
           )}
@@ -320,7 +318,7 @@ function DevilsEarTuner() {
                 <p
                   role="status"
                   aria-live="polite"
-                  className="mt-3 text-center font-vintage text-xs uppercase tracking-[0.3em] text-muted-ink/70"
+                  className="mt-3 text-center font-sans text-xs uppercase tracking-[0.3em] text-quiet/70"
                 >
                   Resting — play to wake
                 </p>
@@ -329,7 +327,7 @@ function DevilsEarTuner() {
               <div className="mt-5 flex justify-center">
                 <button
                   onClick={stop}
-                  className="rounded-sm border border-muted-ink/50 bg-transparent px-4 py-2 font-vintage text-sm text-muted-ink transition-colors hover:bg-muted-ink/10"
+                  className="rounded-sm border border-quiet/50 bg-transparent px-4 py-2 font-sans text-sm text-quiet transition-colors hover:bg-quiet/10"
                 >
                   Stop listening
                 </button>
@@ -347,7 +345,7 @@ function DevilsEarTuner() {
 function Header() {
   return (
     <header className="text-center">
-      <h1 className="font-display text-4xl leading-none text-accent-amber sm:text-5xl">
+      <h1 className="font-sans text-4xl leading-none text-red sm:text-5xl">
         Devil&apos;s&nbsp;Ear
       </h1>
     </header>
@@ -362,7 +360,7 @@ function Tabs({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => void }) {
   ];
   return (
     <nav
-      className="mt-5 flex items-stretch justify-center gap-0 border-y-2 border-double border-muted-ink/60"
+      className="mt-5 flex items-stretch justify-center gap-0 border-y-2 border-double border-quiet/60"
       role="tablist"
       aria-label="Modes"
     >
@@ -375,17 +373,15 @@ function Tabs({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => void }) {
             aria-selected={active}
             onClick={() => onChange(t.id)}
             className={[
-              "relative flex-1 px-3 py-2.5 font-display text-sm uppercase tracking-widest transition-colors sm:text-base",
-              "focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-accent-amber",
-              active
-                ? "bg-accent-amber text-primary-foreground"
-                : "text-muted-ink hover:bg-muted-ink/10",
-              i > 0 ? "border-l border-muted-ink/40" : "",
+              "relative flex-1 px-3 py-2.5 font-sans text-sm uppercase tracking-widest transition-colors sm:text-base",
+              "focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-red",
+              active ? "bg-red text-white" : "text-quiet hover:bg-quiet/10",
+              i > 0 ? "border-l border-quiet/40" : "",
             ].join(" ")}
           >
             {t.label}
             {t.hint && (
-              <span className="ml-2 rounded-sm border border-current/60 px-1 font-vintage text-[0.55rem] uppercase tracking-widest align-middle">
+              <span className="ml-2 rounded-sm border border-current/60 px-1 font-sans text-[0.55rem] uppercase tracking-widest align-middle">
                 {t.hint}
               </span>
             )}
@@ -398,15 +394,15 @@ function Tabs({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => void }) {
 
 function StartCard({ onStart }: { onStart: () => void }) {
   return (
-    <div className="rounded-md border border-muted-ink/40 bg-card/60 p-8 text-center shadow-[inset_0_0_60px_oklch(0.35_0.05_55_/_0.08)]">
-      <h2 className="font-display text-3xl text-ink">Strike a note, Partner.</h2>
-      <p className="mx-auto mt-3 max-w-md font-serif text-sm text-muted-ink">
+    <div className="rounded-md border border-quiet/40 bg-glass/60 p-8 text-center shadow-card">
+      <h2 className="font-sans text-3xl text-ink">Strike a note, Partner.</h2>
+      <p className="mx-auto mt-3 max-w-md font-sans text-sm text-quiet">
         Everything runs in your browser. No recording, no uploads. Grant mic access and pluck a
         string.
       </p>
       <button
         onClick={onStart}
-        className="mt-6 inline-flex items-center justify-center rounded-sm border-2 border-accent-amber bg-transparent px-6 py-3 font-display text-lg uppercase tracking-widest text-accent-amber transition-all hover:scale-[1.02] hover:bg-accent-amber hover:text-primary-foreground active:scale-[0.98] active:border-accent-rust active:bg-accent-rust active:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-hot"
+        className="mt-6 inline-flex items-center justify-center rounded-sm border-2 border-red bg-transparent px-6 py-3 font-sans text-lg uppercase tracking-widest text-red transition-all hover:scale-[1.02] hover:bg-red hover:text-white active:scale-[0.98] active:border-red-text active:bg-red-text active:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red"
       >
         Turn on the mic
       </button>
@@ -546,11 +542,11 @@ function PresetSelector({ value, onChange }: { value: string; onChange: (v: stri
             key={p.id}
             onClick={() => onChange(p.id)}
             className={[
-              "rounded-sm border px-3 py-1.5 font-vintage text-xs uppercase tracking-widest transition-colors",
-              "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-amber",
+              "rounded-sm border px-3 py-1.5 font-sans text-xs uppercase tracking-widest transition-colors",
+              "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red",
               active
-                ? "border-accent-amber bg-accent-amber text-primary-foreground"
-                : "border-muted-ink/50 text-muted-ink hover:bg-muted-ink/10",
+                ? "border-red bg-red text-white"
+                : "border-quiet/50 text-quiet hover:bg-quiet/10",
             ].join(" ")}
           >
             {p.name}
@@ -570,8 +566,8 @@ function StringDots({ preset, detectedMidi }: { preset: Preset; detectedMidi: nu
           <div
             key={i}
             className={[
-              "flex h-8 w-8 items-center justify-center rounded-full border-2 font-display text-sm transition-colors",
-              on ? "border-amber-hot bg-amber-hot text-ink" : "border-muted-ink/40 text-muted-ink",
+              "flex h-8 w-8 items-center justify-center rounded-full border-2 font-sans text-sm transition-colors",
+              on ? "border-red bg-red text-ink" : "border-quiet/40 text-quiet",
             ].join(" ")}
           >
             {s.label}
@@ -633,12 +629,6 @@ function VuMeter({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [targetAngle]);
 
-  const noteColor = active
-    ? inTune
-      ? "var(--amber-hot)"
-      : "var(--ink)"
-    : "oklch(0.6 0.03 60 / 0.4)";
-
   const statusText = !active
     ? "Play a string"
     : inTune
@@ -654,7 +644,7 @@ function VuMeter({
         className={[
           "relative rounded-md border-2 p-4 transition-colors",
           "shadow-[0_2px_0_rgba(0,0,0,0.15),inset_0_1px_0_rgba(255,255,255,0.5),inset_0_-14px_28px_rgba(0,0,0,0.12)]",
-          inTune ? "border-amber-hot/70" : "border-muted-ink/60",
+          inTune ? "border-red/70" : "border-quiet/60",
         ].join(" ")}
         style={{
           background: inTune
@@ -663,31 +653,33 @@ function VuMeter({
         }}
       >
         {/* corner rivets */}
-        <span className="absolute left-2 top-2 h-1.5 w-1.5 rounded-full bg-muted-ink/50 shadow-[inset_0_1px_1px_rgba(0,0,0,0.4)]" />
-        <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-muted-ink/50 shadow-[inset_0_1px_1px_rgba(0,0,0,0.4)]" />
-        <span className="absolute left-2 bottom-2 h-1.5 w-1.5 rounded-full bg-muted-ink/50 shadow-[inset_0_1px_1px_rgba(0,0,0,0.4)]" />
-        <span className="absolute right-2 bottom-2 h-1.5 w-1.5 rounded-full bg-muted-ink/50 shadow-[inset_0_1px_1px_rgba(0,0,0,0.4)]" />
+        <span className="absolute left-2 top-2 h-1.5 w-1.5 rounded-full bg-quiet/50 shadow-[inset_0_1px_1px_rgba(0,0,0,0.4)]" />
+        <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-quiet/50 shadow-[inset_0_1px_1px_rgba(0,0,0,0.4)]" />
+        <span className="absolute left-2 bottom-2 h-1.5 w-1.5 rounded-full bg-quiet/50 shadow-[inset_0_1px_1px_rgba(0,0,0,0.4)]" />
+        <span className="absolute right-2 bottom-2 h-1.5 w-1.5 rounded-full bg-quiet/50 shadow-[inset_0_1px_1px_rgba(0,0,0,0.4)]" />
 
         {/* Big note readout — the main event */}
         <div className="pointer-events-none absolute inset-x-0 top-3 flex justify-center">
           <div className="text-center">
             <div
-              className="font-display leading-none transition-colors"
+              className={[
+                "font-sans leading-none transition-colors",
+                active ? (inTune ? "text-red" : "text-ink") : "text-soft/40",
+              ].join(" ")}
               style={{
-                color: noteColor,
                 fontSize: "clamp(3.5rem, 14vw, 5.5rem)",
                 textShadow: inTune ? "0 0 24px rgba(218,65,67,0.55)" : "0 1px 0 rgba(0,0,0,0.08)",
               }}
             >
               {noteName}
               {active && noteOctave !== "" && (
-                <sub className="ml-1 font-vintage text-base tracking-normal align-baseline text-muted-ink">
+                <sub className="ml-1 font-sans text-base tracking-normal align-baseline text-quiet">
                   {noteOctave}
                 </sub>
               )}
             </div>
             {active && inTune && (
-              <div className="mt-0.5 inline-block rounded-sm border border-amber-hot/70 bg-amber-hot/10 px-1.5 py-0.5 font-vintage text-[0.55rem] uppercase tracking-[0.3em] text-amber-hot">
+              <div className="mt-0.5 inline-block rounded-sm border border-red/70 bg-red/10 px-1.5 py-0.5 font-sans text-[0.55rem] uppercase tracking-[0.3em] text-red">
                 In Tune
               </div>
             )}
@@ -729,7 +721,7 @@ function VuMeter({
                 y1={cy}
                 x2={cx2}
                 y2={cy2}
-                stroke={isCenter ? "var(--accent-amber)" : "var(--ink)"}
+                stroke={isCenter ? "var(--red)" : "var(--ink)"}
                 strokeWidth={isCenter ? 2 : isMajor ? 1.2 : 0.6}
                 opacity={isCenter ? 1 : isMajor ? 0.85 : 0.55}
                 strokeLinecap="round"
@@ -742,8 +734,8 @@ function VuMeter({
             x="18"
             y="108"
             fontSize="6"
-            fill="var(--muted-ink)"
-            fontFamily="Barlow"
+            fill="var(--quiet)"
+            fontFamily="Geist"
             letterSpacing="1"
           >
             −50
@@ -752,8 +744,8 @@ function VuMeter({
             x="168"
             y="108"
             fontSize="6"
-            fill="var(--muted-ink)"
-            fontFamily="Barlow"
+            fill="var(--quiet)"
+            fontFamily="Geist"
             letterSpacing="1"
           >
             +50
@@ -762,8 +754,8 @@ function VuMeter({
             x="100"
             y="60"
             fontSize="5"
-            fill="var(--muted-ink)"
-            fontFamily="Barlow"
+            fill="var(--quiet)"
+            fontFamily="Geist"
             letterSpacing="2"
             textAnchor="middle"
           >
@@ -782,15 +774,12 @@ function VuMeter({
             }}
           >
             <polygon points="99.4,112 100.6,112 100.15,26 99.85,26" fill="var(--ink)" />
-            <polygon
-              points="99.85,26 100.15,26 100,18"
-              fill={inTune ? "var(--amber-hot)" : "var(--accent-amber)"}
-            />
+            <polygon points="99.85,26 100.15,26 100,18" fill="var(--red)" />
           </g>
 
           {/* pivot cap */}
           <circle cx="100" cy="112" r="6" fill="var(--ink)" />
-          <circle cx="100" cy="112" r="3" fill="var(--muted-ink)" />
+          <circle cx="100" cy="112" r="3" fill="var(--quiet)" />
           <circle cx="100" cy="110.5" r="1" fill="rgba(255,255,255,0.5)" />
 
           {/* glass highlight */}
@@ -799,11 +788,11 @@ function VuMeter({
 
         {/* Status line */}
         <div role="status" aria-live="polite" className="mt-1 text-center">
-          <div className="font-vintage text-xs uppercase tracking-[0.3em] text-muted-ink">
+          <div className="font-sans text-xs uppercase tracking-[0.3em] text-quiet">
             {statusText}
           </div>
           {active && hz != null && (
-            <div className="font-vintage text-[0.65rem] text-muted-ink/70">{hz.toFixed(1)} Hz</div>
+            <div className="font-sans text-[0.65rem] text-quiet/70">{hz.toFixed(1)} Hz</div>
           )}
         </div>
       </div>
@@ -836,50 +825,46 @@ function NotePanel({
       </h2>
 
       <div>
-        <div className="font-vintage text-xs uppercase tracking-[0.3em] text-muted-ink">
-          Live pitch
-        </div>
+        <div className="font-sans text-xs uppercase tracking-[0.3em] text-quiet">Live pitch</div>
         <div
           role="status"
           aria-live="polite"
           aria-atomic="true"
-          className="mt-2 font-display text-[7rem] leading-none text-accent-rust sm:text-[10rem]"
-          style={{ color: live ? undefined : "oklch(0.6 0.03 60 / 0.4)" }}
+          className={[
+            "mt-2 font-sans text-[7rem] leading-none sm:text-[10rem]",
+            live ? "text-red-text" : "text-soft/40",
+          ].join(" ")}
         >
           {live ? live.name : "—"}
           {live && (
-            <sub className="ml-1 font-vintage text-3xl align-baseline text-muted-ink">
-              {live.octave}
-            </sub>
+            <sub className="ml-1 font-sans text-3xl align-baseline text-quiet">{live.octave}</sub>
           )}
         </div>
-        <div className="font-vintage text-sm text-muted-ink">
+        <div className="font-sans text-sm text-quiet">
           {live ? `${pitch.toFixed(1)} Hz` : "Sing or play a single note"}
         </div>
       </div>
 
-      <div className="mx-auto max-w-md rounded-md border border-muted-ink/40 bg-card/70 p-5">
-        <div className="font-vintage text-xs uppercase tracking-[0.3em] text-muted-ink">
-          Held note
-        </div>
+      <div className="mx-auto max-w-md rounded-md border border-quiet/40 bg-glass/70 p-5">
+        <div className="font-sans text-xs uppercase tracking-[0.3em] text-quiet">Held note</div>
         <div
           role="status"
           aria-live="polite"
           aria-atomic="true"
-          className="mt-1 font-display text-5xl text-accent-amber"
+          className="mt-1 font-sans text-5xl text-red"
         >
           {holdNote ? (
             <>
               {holdNote.name}
-              <sub className="ml-1 font-vintage text-xl align-baseline text-muted-ink">
+              <sub className="ml-1 font-sans text-xl align-baseline text-quiet">
                 {holdNote.octave}
               </sub>
             </>
           ) : (
-            <span className="text-muted-ink/40">—</span>
+            <span className="text-quiet/40">—</span>
           )}
         </div>
-        <p className="mt-2 font-serif text-xs text-muted-ink">
+        <p className="mt-2 font-sans text-xs text-quiet">
           The steadiest note you've been holding. Vibrato won't shake it.
         </p>
       </div>
@@ -898,36 +883,35 @@ function ChordPanel({ chord }: { chord: { label: string; confidence: number } | 
   return (
     <section className="space-y-5" aria-labelledby="chord-heading">
       <div className="flex items-center justify-center gap-2">
-        <h2
-          id="chord-heading"
-          className="font-display text-xl uppercase tracking-widest text-muted-ink"
-        >
+        <h2 id="chord-heading" className="font-sans text-xl uppercase tracking-widest text-quiet">
           Chord
         </h2>
-        <span className="rounded-sm border border-accent-amber/60 bg-accent-amber/10 px-2 py-0.5 font-vintage text-[0.6rem] uppercase tracking-widest text-accent-amber">
+        <span className="rounded-sm border border-red/60 bg-red/10 px-2 py-0.5 font-sans text-[0.6rem] uppercase tracking-widest text-red">
           Experimental
         </span>
       </div>
 
-      <p className="mx-auto max-w-md text-center font-serif text-sm text-muted-ink">
+      <p className="mx-auto max-w-md text-center font-sans text-sm text-quiet">
         Works best on open, ringing chords — one strum at a time. Major, minor, and 7th only.
       </p>
 
       <div role="status" aria-live="polite" aria-atomic="true" className="text-center">
         <div
-          className="font-display leading-none text-[6rem] sm:text-[9rem]"
-          style={{ color: confident ? "var(--accent-amber)" : "oklch(0.6 0.03 60 / 0.4)" }}
+          className={[
+            "font-sans leading-none text-[6rem] sm:text-[9rem]",
+            confident ? "text-red" : "text-soft/40",
+          ].join(" ")}
         >
           {confident ? chord!.label : "—"}
         </div>
-        <div className="mt-2 font-vintage text-sm uppercase tracking-[0.3em] text-muted-ink">
+        <div className="mt-2 font-sans text-sm uppercase tracking-[0.3em] text-quiet">
           {confident ? "Sounds right" : chord ? "Listening…" : "Strum a chord"}
         </div>
       </div>
 
-      <div className="mx-auto h-2 max-w-xs overflow-hidden rounded-full border border-muted-ink/40 bg-card">
+      <div className="mx-auto h-2 max-w-xs overflow-hidden rounded-full border border-quiet/40 bg-glass">
         <div
-          className="h-full bg-accent-amber transition-all duration-200"
+          className="h-full bg-red transition-all duration-200"
           style={{ width: `${Math.round(conf * 100)}%` }}
           aria-label={`Confidence ${Math.round(conf * 100)} percent`}
         />
@@ -940,8 +924,8 @@ function ChordPanel({ chord }: { chord: { label: string; confidence: number } | 
 
 function Footer() {
   return (
-    <footer className="mt-8 border-t border-muted-ink/30 pt-4 text-center">
-      <div className="font-vintage text-[0.65rem] uppercase tracking-[0.35em] text-muted-ink/80">
+    <footer className="mt-8 border-t border-quiet/30 pt-4 text-center">
+      <div className="font-sans text-[0.65rem] uppercase tracking-[0.35em] text-quiet/80">
         By Johnny Devils
       </div>
     </footer>
