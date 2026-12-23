@@ -3,13 +3,15 @@ import { useMemo, useState } from "react";
 import { AppShell } from "../components/app-shell";
 import { BigNote } from "../components/big-note";
 import { BottomBar } from "../components/bottom-bar";
-import { ChordPanel } from "../components/chord-panel";
-import { NotePanel } from "../components/note-panel";
+import { ChordCard, CHORD_CONFIDENCE_THRESHOLD } from "../components/chord-card";
+import { NoteCard } from "../components/note-card";
 import { StatusLine } from "../components/status-line";
 import { TopBar } from "../components/top-bar";
 import { TunerCard } from "../components/tuner-card";
 import { useListener } from "../hooks/use-listener";
 import { useTunerReading, type TunerReading } from "../hooks/use-tuner-reading";
+import { NOTE_NAMES } from "../lib/audio-engine";
+import { noteWords, parseChord } from "../lib/note-words";
 import { PRESETS, type Mode } from "../lib/presets";
 
 export const Route = createFileRoute("/")({
@@ -47,19 +49,69 @@ function tunerWords(reading: TunerReading, running: boolean, paused: boolean) {
   }
 }
 
+/** Note mode status words, as the drawing's note screen. */
+function noteStatus(held: { spoken: string; other: string | null } | null, running: boolean) {
+  if (!running) return { say: "Ready", sub: "Tap the microphone to start" };
+  if (!held) return { say: "Ready", sub: "Play or sing one note" };
+  return { say: held.spoken, sub: held.other ?? "Held" };
+}
+
+/** Chord mode status words. A name only shows at or above the threshold. */
+function chordStatus(chord: { label: string; confidence: number } | null, running: boolean) {
+  if (!running) return { say: "Ready", sub: "Tap the microphone to start" };
+  if (!chord) return { say: "Ready", sub: "Strum a chord" };
+  const parsed = parseChord(chord.label);
+  if (parsed && chord.confidence >= CHORD_CONFIDENCE_THRESHOLD) {
+    return { say: parsed.spoken, sub: "Strum again to check" };
+  }
+  return { say: "Not sure", sub: "Play it once more" };
+}
+
 function DevilsEarTuner() {
   const [mode, setMode] = useState<Mode>("tuner");
   const { running, paused, error, pitchStore, heldNote, chord, start, stop } = useListener(mode);
   const [presetId, setPresetId] = useState<string>("standard");
   const preset = useMemo(() => PRESETS.find((p) => p.id === presetId)!, [presetId]);
   const reading = useTunerReading(pitchStore, preset);
-  const words = tunerWords(reading, running, paused);
   const inTune = reading.state === "in";
+
+  // The held note named for the screen: display name, octave, spoken words.
+  const held = (() => {
+    if (!heldNote) return null;
+    const words = noteWords(NOTE_NAMES[((heldNote.midi % 12) + 12) % 12]);
+    if (!words) return null;
+    return {
+      midi: heldNote.midi,
+      name: words.display,
+      octave: Math.floor(heldNote.midi / 12) - 1,
+      spoken: words.spoken,
+      other: words.other,
+    };
+  })();
+
+  const parsedChord = chord ? parseChord(chord.label) : null;
+  const chordConfident =
+    parsedChord != null && chord != null && chord.confidence >= CHORD_CONFIDENCE_THRESHOLD;
+
+  const words =
+    mode === "tuner"
+      ? tunerWords(reading, running, paused)
+      : mode === "note"
+        ? noteStatus(held, running)
+        : chordStatus(chord, running);
 
   return (
     <AppShell
       warm={mode === "tuner" && inTune}
-      top={<TopBar value={presetId} onChange={setPresetId} />}
+      top={
+        mode === "tuner" ? (
+          <TopBar value={presetId} onChange={setPresetId} />
+        ) : mode === "note" ? (
+          <TopBar label="Any instrument" />
+        ) : (
+          <TopBar label="Guitar and piano" />
+        )
+      }
       say={
         error ? (
           <div
@@ -69,20 +121,38 @@ function DevilsEarTuner() {
             <strong className="block font-sans text-base tracking-wide">Can't hear you.</strong>
             <span className="mt-1 block text-ink/80">{error}</span>
           </div>
-        ) : mode === "tuner" ? (
+        ) : (
           <StatusLine say={words.say} sub={words.sub} />
-        ) : null
+        )
       }
       note={
         mode === "tuner" ? (
           <BigNote name={reading.name} octave={reading.octave} inTune={inTune} />
         ) : mode === "note" ? (
-          <NotePanel pitchStore={pitchStore} held={heldNote} />
+          <BigNote
+            name={held ? held.name : null}
+            octave={held ? held.octave : null}
+            inTune={false}
+          />
+        ) : chordConfident && parsedChord ? (
+          // A chord name sets smaller than a single note: 124px on the phone,
+          // 330px from 760px wide, as the drawing's chord screens.
+          <div className="[&>div]:text-[124px]! @min-[760px]:[&>div]:text-[330px]!">
+            <BigNote name={parsedChord.short} octave={null} inTune={false} />
+          </div>
         ) : (
-          <ChordPanel chord={chord} />
+          <BigNote name={chord ? "?" : null} octave={null} inTune={false} />
         )
       }
-      card={mode === "tuner" ? <TunerCard reading={reading} preset={preset} /> : null}
+      card={
+        mode === "tuner" ? (
+          <TunerCard reading={reading} preset={preset} />
+        ) : mode === "note" ? (
+          <NoteCard pitchStore={pitchStore} held={held} />
+        ) : (
+          <ChordCard chord={chord} />
+        )
+      }
       bar={
         <BottomBar
           mode={mode}
