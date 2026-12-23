@@ -18,13 +18,14 @@ export function AppShell({ top, say, note, card, bar, warm }: AppShellProps) {
   return (
     <div className="shell min-h-dvh">
       <div aria-hidden="true" className={warm ? "shell-wash is-on" : "shell-wash"} />
-      <div className="shell-grid min-h-dvh">
+      <main className="shell-grid min-h-dvh">
+        <h1 className="sr-only">Devil's Ear</h1>
         <div className="[grid-area:top]">{top}</div>
         <div className="[grid-area:say]">{say}</div>
         <div className="[grid-area:note] flex items-center justify-center">{note}</div>
         <div className="[grid-area:card]">{card}</div>
         <div className="[grid-area:bar]">{bar}</div>
-      </div>
+      </main>
     </div>
   );
 }

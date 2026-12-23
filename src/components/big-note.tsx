@@ -2,17 +2,22 @@ type BigNoteProps = {
   name: string | null;
   octave: number | null;
   inTune: boolean;
+  /** Chord names set smaller, as in the drawing: 124px, 330px from 760px. */
+  size?: "note" | "chord";
 };
 
 /**
  * The note name and its octave sub, like .note in the drawing. Ink, red when
  * in tune. With no note, the three dot SVG at 16 percent ink.
  */
-export function BigNote({ name, octave, inTune }: BigNoteProps) {
+export function BigNote({ name, octave, inTune, size = "note" }: BigNoteProps) {
   return (
     <div
       className={[
-        "flex items-baseline text-[210px] leading-[0.9] font-[350] tracking-[-0.06em] whitespace-nowrap transition-colors duration-200 ease-[var(--ease-out)] @min-[760px]:text-[400px]",
+        "flex items-baseline leading-[0.9] font-[350] tracking-[-0.06em] whitespace-nowrap transition-colors duration-200 ease-[var(--ease-out)]",
+        size === "chord"
+          ? "text-[124px] @min-[760px]:text-[330px]"
+          : "text-[210px] @min-[760px]:text-[400px]",
         inTune ? "text-red" : "text-ink",
       ].join(" ")}
     >

@@ -94,6 +94,14 @@ function DevilsEarTuner() {
   const chordConfident =
     parsedChord != null && chord != null && chord.confidence >= CHORD_CONFIDENCE_THRESHOLD;
 
+  // Read before the status words, so a screen reader hears which note too.
+  const srLabel =
+    mode === "tuner" && reading.name
+      ? `${reading.name}${reading.octave ?? ""}`
+      : mode === "note" && held
+        ? `${held.name}${held.octave}`
+        : null;
+
   const words =
     mode === "tuner"
       ? tunerWords(reading, running, paused)
@@ -113,7 +121,13 @@ function DevilsEarTuner() {
           <TopBar label="Guitar and piano" />
         )
       }
-      say={error ? <MicProblem error={error} /> : <StatusLine say={words.say} sub={words.sub} />}
+      say={
+        error ? (
+          <MicProblem error={error} />
+        ) : (
+          <StatusLine say={words.say} sub={words.sub} label={srLabel} />
+        )
+      }
       note={
         mode === "tuner" ? (
           <BigNote name={reading.name} octave={reading.octave} inTune={inTune} />
@@ -126,9 +140,7 @@ function DevilsEarTuner() {
         ) : chordConfident && parsedChord ? (
           // A chord name sets smaller than a single note: 124px on the phone,
           // 330px from 760px wide, as the drawing's chord screens.
-          <div className="[&>div]:text-[124px]! @min-[760px]:[&>div]:text-[330px]!">
-            <BigNote name={parsedChord.short} octave={null} inTune={false} />
-          </div>
+          <BigNote name={parsedChord.short} octave={null} inTune={false} size="chord" />
         ) : (
           <BigNote name={chord ? "?" : null} octave={null} inTune={false} />
         )

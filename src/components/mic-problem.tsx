@@ -16,7 +16,7 @@ export function MicProblem({ error }: { error: MicError }) {
   const words = COPY[error.kind];
   return (
     <div role="alert">
-      <StatusLine say={words.say} sub={words.sub} />
+      <StatusLine say={words.say} sub={words.sub} live={false} />
     </div>
   );
 }
