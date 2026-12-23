@@ -38,7 +38,6 @@ Size: S is under an hour of agent work, M is one session, L should be split. Who
 | ID | Task | Done when | Who | Size |
 |---|---|---|---|---|
 | DE-30 | Install and offline, `briefs/de-30-offline.md` | Opens from the home screen without a connection | Mistral | M |
-| DE-66 | The tuner hears its own reference tone | Tapping a string with the mic on never shows a reading of the tone itself | Opus | S |
 | DE-31 | More tunings | Dee picks the list | Mistral | S |
 | DE-32 | Adjustable A4 | 430 to 450 Hz, remembered on the device | Mistral | S |
 | DE-34 | Decide on learning features | Dee decides if the app should help people practise by ear, for example hear it, guess it, then see the answer | Dee | S |
@@ -78,6 +77,7 @@ Proposed by Opus, liked by Dee. DE-60 and DE-61 are done. DE-62 to DE-65 are eng
 | DE-17 | Accessibility pass | 23 Dec 2026 |
 | DE-16 | Start, blocked mic, no mic and error screens | 23 Dec 2026 |
 | DE-15 | Note and chord screens | 23 Dec 2026 |
+| DE-66 | The tuner no longer hears its own reference tone | 23 Dec 2026 |
 | DE-50 | MIT licence, copyright Johnny Devils, name and logo not covered | 23 Dec 2026 |
 | DE-55 | Issue and pull request templates, code of conduct, security policy | 23 Dec 2026 |
 | DE-53 | How the sound engine works, `docs/ENGINE.md` | 23 Dec 2026 |

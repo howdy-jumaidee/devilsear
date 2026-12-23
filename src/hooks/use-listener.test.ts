@@ -325,3 +325,64 @@ describe("createListenerCore: note to note without a pause", () => {
     });
   }
 });
+
+describe("createListenerCore: the app's own reference tone", () => {
+  // The same mix as playReferenceTone: a sine plus a quarter level triangle
+  // one octave up. Heard through the mic it is a perfect reading of a string
+  // nobody played.
+  function referenceBuffer(freq: number, amp = 0.05): Float32Array {
+    const buf = new Float32Array(FFT_SIZE);
+    for (let i = 0; i < buf.length; i++) {
+      const phase = (2 * Math.PI * freq * i) / SAMPLE_RATE;
+      const triangle = (2 / Math.PI) * Math.asin(Math.sin(2 * phase));
+      buf[i] = amp * (Math.sin(phase) + 0.25 * triangle);
+    }
+    return buf;
+  }
+
+  function makeCore(mode: "tuner" | "note", held: (HeldNote | null)[] = []) {
+    const core = createListenerCore(
+      mode,
+      (n) => held.push(n),
+      () => {},
+      () => {},
+    );
+    core.resume(1000);
+    return core;
+  }
+
+  test("without the guard the tone reads as a string in tune", () => {
+    const core = makeCore("tuner");
+    core.step(makeSource(referenceBuffer(110)), "tuner", 1016);
+    expect(Math.abs(1200 * Math.log2(core.pitchStore.get() / 110))).toBeLessThan(5);
+  });
+
+  test("while the tone rings the tuner shows nothing, then hears the string again", () => {
+    const core = makeCore("tuner");
+    const string = makeSource(sineBuffer(108));
+    core.step(string, "tuner", 1016);
+    expect(core.pitchStore.get()).toBeGreaterThan(0);
+
+    const tone = makeSource(referenceBuffer(110));
+    for (let t = 1032; t < 2200; t += 16) {
+      core.step(tone, "tuner", t, true);
+      expect(core.pitchStore.get()).toBe(-1);
+    }
+
+    core.step(string, "tuner", 2216);
+    expect(Math.abs(core.pitchStore.get() - 108)).toBeLessThan(0.5);
+  });
+
+  test("a held note stays while the tone rings and is not replaced by it", () => {
+    const held: (HeldNote | null)[] = [];
+    const core = makeCore("note", held);
+    let t = 1000;
+    for (let i = 0; i < 20; i++) core.step(makeSource(sineBuffer(440)), "note", (t += 16));
+    const before = held.length;
+    for (let i = 0; i < 150; i++) {
+      core.step(makeSource(referenceBuffer(110)), "note", (t += 16), true);
+    }
+    expect(held).toHaveLength(before);
+    expect(held.at(-1)?.midi).toBe(69);
+  });
+});

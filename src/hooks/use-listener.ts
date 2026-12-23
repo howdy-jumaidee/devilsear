@@ -9,6 +9,7 @@ import {
 } from "../lib/audio-engine";
 import { classifyMicError, type MicError } from "../lib/mic-errors";
 import type { Mode } from "../lib/presets";
+import { isReferenceToneAudible } from "../lib/reference-tone";
 
 export type PitchStore = {
   get: () => number;
@@ -88,7 +89,8 @@ export function useListener(mode: Mode) {
     core.resume(performance.now());
     const loop = () => {
       const engine = engineRef.current;
-      if (!engine || !core.step(engine, mode, performance.now())) return;
+      const now = performance.now();
+      if (!engine || !core.step(engine, mode, now, isReferenceToneAudible(now))) return;
       rafRef.current = requestAnimationFrame(loop);
     };
     rafRef.current = requestAnimationFrame(loop);
@@ -168,7 +170,15 @@ export function createListenerCore(
     return true;
   };
 
-  const step = (engine: AudioSource, mode: Mode, now: number): boolean => {
+  const step = (engine: AudioSource, mode: Mode, now: number, ownTone = false): boolean => {
+    // The mic hears the app's own reference tone, which always reads as in
+    // tune. Show nothing until it has faded (DE-66).
+    if (ownTone) {
+      if (smoothedPitch > 0) emitPitch(-1);
+      lastSignalAt = now;
+      return true;
+    }
+
     let sawSignal = false;
 
     if (mode === "tuner" || mode === "note") {

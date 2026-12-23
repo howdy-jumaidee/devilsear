@@ -7,6 +7,7 @@
 import { noteToFreq } from "./audio-engine";
 
 let ctx: AudioContext | null = null;
+let audibleUntil = 0;
 let current: { oscillators: OscillatorNode[]; gain: GainNode } | null = null;
 
 function getCtx(): AudioContext {
@@ -23,11 +24,22 @@ export function referenceFrequency(midi: number): number {
   return noteToFreq(midi);
 }
 
+// How long a tap can reach the mic. The tone rings for 1.8 s, but after 1.2 s
+// it is about 45 dB down, far under the engine's volume gate. A longer wait
+// would only keep the player from their own string.
+export const AUDIBLE_MS = 1_200;
+
+/** True while the tone is loud enough for the mic to hear it. */
+export function isReferenceToneAudible(now: number): boolean {
+  return now < audibleUntil;
+}
+
 export function playReferenceTone(midi: number): void {
   const ac = getCtx();
   // The tap is the user gesture, so resume on every call. iOS Safari hands
   // back a suspended context until resume() runs inside a gesture.
   void ac.resume();
+  audibleUntil = performance.now() + AUDIBLE_MS;
 
   // A new tap stops the tone that is still ringing: ramp it to 0 over
   // 20 ms so it does not click, then stop its oscillators.
