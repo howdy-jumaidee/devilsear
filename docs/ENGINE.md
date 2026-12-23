@@ -84,11 +84,27 @@ Tracked in [`docs/BACKLOG.md`](BACKLOG.md):
 * **Chord flashes during attack.** `step` (`use-listener.ts`) matches once volume clears `0.015` RMS, before strings settle (`DE-25`), and `0.55` (`CHORD_CONFIDENCE_THRESHOLD`) still passes wrong chords (`DE-26`).
 * **Wide in tune window and note errors.** Tuner accepts `5` cents (`bandFor`; target `3` cents, `DE-27`), and real single note errors need measurement (`DE-28`).
 * **Main thread work.** Detection runs inside `requestAnimationFrame` (`useListener`), risking dropped frames on phones (`DE-29`).
-* **Unscored on real recordings.** Tests (`src/lib/audio-engine.test.ts`) use synthetic tones only.
+* **Not scored on our own recordings.** Only on open ones, see section 8 (`DE-20`).
 * **Future engine work.** Intonation (`DE-62`), all string tuning (`DE-63`), a neural pitch model (`DE-64`), and a live chord model (`DE-65`) wait on real scoring.
 
 ## 7. Changing the engine
 
 UI work must not touch `src/lib/audio-engine.ts`, and audio stays in the browser ([`CLAUDE.md`](../CLAUDE.md)).
 
-Every detection change needs a measured score before and after on real recordings, not synthetic tones or opinion ([`CLAUDE.md`](../CLAUDE.md)). Start with `DE-20` (real guitar and piano recordings on phone and laptop) and `DE-21` (a scoring script printing right, wrong and unsure per file) in [`docs/BACKLOG.md`](BACKLOG.md).
+Every detection change needs a measured score before and after on real recordings, not synthetic tones or opinion ([`CLAUDE.md`](../CLAUDE.md)). Start with `DE-20` (real guitar and piano recordings on phone and laptop) in [`docs/BACKLOG.md`](BACKLOG.md) and run `bun run score --save before`.
+
+## 8. The score so far
+
+`bun run score` replays recordings through `createListenerCore` and scores what the screen would show. Our own recordings do not exist yet, so these numbers are from open ones: GuitarSet (real acoustic guitar, chords cut out of whole songs, three players kept apart from the work on the engine) and the University of Iowa piano. How to get them: [`recordings/README.md`](../recordings/README.md).
+
+First run, 23 December 2026:
+
+| What | Files | Result |
+|---|---|---|
+| Right when a chord is shown: major, minor, 7th | 73 | 83.3% |
+| Right when a chord is shown: all other types | 136 | 0%, the engine does not know them and shows a wrong name |
+| Chords that get an answer | 209 | 96.7% |
+| Right note, guitar | 72 | 95.8% |
+| Right note, piano A0 to C8 | 29 | 58.6%, the misses are mostly outside 40 to 2000 Hz |
+| First right chord on screen, median | 209 | 400 ms |
+| First right note on screen, median | 72 | 217 ms |

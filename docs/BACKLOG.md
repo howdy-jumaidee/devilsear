@@ -21,8 +21,7 @@ Dee said go on 23 December 2026.
 
 | ID | Task | Done when | Who | Size |
 |---|---|---|---|---|
-| DE-20 | Record test sounds, `briefs/04` | Guitar: every string, low, middle and high on the neck, chords in several positions. Piano: low, middle and high notes, chords with inversions. On phone and laptop | Dee | M |
-| DE-21 | Scoring script | One command prints right, wrong and unsure per file | Neon | M |
+| DE-20 | Record test sounds, the list is in `recordings/README.md`. Round 1 is 30 files on the phone | Guitar: every string, low, middle and high on the neck, chords in several positions. Piano: low, middle and high notes, chords with inversions. On phone and laptop | Dee | M |
 | DE-22 | Read the newest half of the buffer | Delay down by about 90 ms, score not worse | Neon | S |
 | DE-23 | Chord detection that separates bass notes and ignores overtones | Chord score up on recordings | Neon | L |
 | DE-24 | Chords, group 1 | Power, sus2, sus4, 6, maj7, m7, dim, aug, add9. Major, minor and 7th do not get worse | Neon | M |
@@ -76,6 +75,7 @@ Proposed by Opus, liked by Dee. DE-60 and DE-61 are done. DE-62 to DE-65 are eng
 | DE-17 | Accessibility pass | 23 Dec 2026 |
 | DE-16 | Start, blocked mic, no mic and error screens | 23 Dec 2026 |
 | DE-15 | Note and chord screens | 23 Dec 2026 |
+| DE-21 | Scoring script, `bun run score` | 23 Dec 2026 |
 | DE-31 | More tunings: Half step down, Drop C, DADGAD, Open D | 23 Dec 2026 |
 | DE-32 | Adjustable A4, 430 to 450 Hz | 23 Dec 2026 |
 | DE-67 | The screen stays awake while the mic is on | 23 Dec 2026 |
