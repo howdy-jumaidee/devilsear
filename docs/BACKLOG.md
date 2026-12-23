@@ -15,7 +15,9 @@ Size: S is under an hour of agent work, M is one session, L should be split. Who
 |---|---|---|---|---|
 | DE-19 | Dark mode | Parked by Dee. Tokens in DE-11 should make it easy to add | Mistral | S |
 
-## Phase 3: An engine you can trust (parked)
+## Phase 3: An engine you can trust
+
+Dee said go on 23 December 2026.
 
 | ID | Task | Done when | Who | Size |
 |---|---|---|---|---|
@@ -37,7 +39,7 @@ Size: S is under an hour of agent work, M is one session, L should be split. Who
 
 | ID | Task | Done when | Who | Size |
 |---|---|---|---|---|
-| DE-31 | More tunings | Dee picks the list | Mistral | S |
+| DE-31 | More tunings, `briefs/de-31-32-tunings-a4.md` | Half step down, Drop C, DADGAD and Open D, picked by Dee | Mistral | S |
 | DE-32 | Adjustable A4 | 430 to 450 Hz, remembered on the device | Mistral | S |
 | DE-34 | Decide on learning features | Dee decides if the app should help people practise by ear, for example hear it, guess it, then see the answer | Dee | S |
 | DE-33 | Link from the band site | Live on the Johnny Devils site | Dee | S |
