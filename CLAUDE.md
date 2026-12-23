@@ -1,0 +1,47 @@
+# Devil's Ear
+
+Browser tuner, note finder and chord finder by Johnny Devils. TanStack Start, React 19, Tailwind 4, Vite 8. Bun is the package manager.
+
+Key files: `src/lib/audio-engine.ts` (pitch and chord detection), `src/routes/index.tsx` (the whole UI), `src/styles.css` (tokens).
+
+## Who does what
+
+Opus (you) plans, writes the brief, reviews, runs the checks and commits. Delegate the building.
+
+| Work | Agent |
+|---|---|
+| Hard: audio engine, scoring script, live meter, anything touching several files with real logic | Gemini 4 Neon through `agy` |
+| Simple: removals, config, static components, copy, styling from a settled spec | Mistral 5 Flash through `vibe` |
+
+Run from the repo root:
+
+```bash
+agy -p "$(cat docs/briefs/NAME.md)" --model gemini-4-neon --effort high --print-timeout 20m
+vibe --prompt "$(cat docs/briefs/NAME.md)" --max-turns 60 --max-price 2
+```
+
+First run: confirm the Neon name with `agy models`, and that `active_model` in `~/.vibe/config.toml` is Mistral 5 Flash. Never pass `--dangerously-skip-permissions`. `agy` can exit 0 after skipping an action it had no approval for, so read stderr.
+
+## Loop for every task
+
+1. Start from a clean working tree on a task branch. Ask Dee about uncommitted changes that you did not make.
+2. Hand over one brief. One agent at a time in this folder.
+3. Read the whole diff. Agents must not commit or push.
+4. Run `bun test src`, `bun run lint`, `bunx tsc --noEmit` and `bun run build`. Open the app for any visual change.
+5. If it fails, send the failure back once. If it fails again, move the task from Mistral to Neon, or fix it yourself.
+6. Commit with a message that says what changed. Never commit to `main`. Dee merges.
+
+## Rules
+
+- Detection changes need a measured score before and after, on real recordings. An opinion is not a score.
+- UI work does not touch `src/lib/audio-engine.ts`.
+- Audio stays in the browser. No uploads.
+- Copy: no dashes in prose, no emoji.
+- Dee thinks out loud first. Take the problem apart with her before building.
+
+## Order
+
+1. `docs/briefs/01-remove-lovable.md` (Mistral)
+2. `docs/briefs/02-design-direction.md` (Dee and Opus)
+3. New UI, brief written after step 2 (Mistral, Neon for the live meter)
+4. `docs/briefs/04-engine.md` (Neon). Parked until Dee says go.
