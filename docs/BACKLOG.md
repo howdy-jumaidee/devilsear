@@ -76,6 +76,7 @@ Proposed by Opus, liked by Dee. DE-60 and DE-61 are done. DE-62 to DE-65 are eng
 | DE-17 | Accessibility pass | 23 Dec 2026 |
 | DE-16 | Start, blocked mic, no mic and error screens | 23 Dec 2026 |
 | DE-15 | Note and chord screens | 23 Dec 2026 |
+| DE-67 | The screen stays awake while the mic is on | 23 Dec 2026 |
 | DE-30 | Install on the home screen and work offline | 23 Dec 2026 |
 | DE-66 | The tuner no longer hears its own reference tone | 23 Dec 2026 |
 | DE-50 | MIT licence, copyright Johnny Devils, name and logo not covered | 23 Dec 2026 |
