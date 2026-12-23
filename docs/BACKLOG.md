@@ -50,9 +50,7 @@ Starts when the new UI is done. The repo is already public, but without a licenc
 | ID | Task | Done when | Who | Size |
 |---|---|---|---|---|
 | DE-50 | MIT licence | `LICENSE` in the root with the name Dee chooses, and `license` set in `package.json`. The Johnny Devils name and logo are listed as not covered. Fonts keep their own open licence | Dee, Opus | S |
-| DE-53 | How the sound engine works, `briefs/de-53-engine-doc.md` | One page in `docs/ENGINE.md`: pitch, chords, known weak spots | Neon | M |
 | DE-54 | Open test sounds | Recordings anyone may use and add to, with a naming rule and a clear licence. Needs DE-20 and DE-21 | Dee, Neon | M |
-| DE-55 | Issue and pull request templates, code of conduct, security contact, `briefs/de-55-community.md` | GitHub's community checklist is complete | Mistral | S |
 | DE-56 | First issues for others | At least five, mostly sound engine, labelled `good first issue` or `help wanted` | Opus | S |
 
 ## Phase 6: Ideas from the research round (23 Dec 2026)
@@ -70,8 +68,6 @@ Proposed by Opus, liked by Dee. DE-60 and DE-61 are done. DE-62 to DE-65 are eng
 
 | ID | Task | Done when | Who | Size |
 |---|---|---|---|---|
-| DE-40 | Remove unused code and packages, `briefs/de-40-41-upkeep.md` | `use-mobile`, `utils`, `components.json`, zod and friends checked and gone | Mistral | S |
-| DE-41 | Clean up the first test | The string name check in `audio-engine.test.ts` has a leftover condition that does nothing | Mistral | S |
 
 ## Done
 
@@ -82,6 +78,10 @@ Proposed by Opus, liked by Dee. DE-60 and DE-61 are done. DE-62 to DE-65 are eng
 | DE-17 | Accessibility pass | 23 Dec 2026 |
 | DE-16 | Start, blocked mic, no mic and error screens | 23 Dec 2026 |
 | DE-15 | Note and chord screens | 23 Dec 2026 |
+| DE-55 | Issue and pull request templates, code of conduct, security policy | 23 Dec 2026 |
+| DE-53 | How the sound engine works, `docs/ENGINE.md` | 23 Dec 2026 |
+| DE-41 | Clean up the first test | 23 Dec 2026 |
+| DE-40 | Remove unused files, list unused packages in `docs/unused-packages.md` | 23 Dec 2026 |
 | DE-52 | `CONTRIBUTING.md` | 23 Dec 2026 |
 | DE-61 | Strobe view | 23 Dec 2026 |
 | DE-60 | Reference tone | 23 Dec 2026 |
