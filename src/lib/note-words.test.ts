@@ -123,10 +123,10 @@ describe("parseChord", () => {
   });
 
   test("unknown labels return null", () => {
-    expect(parseChord("Cmaj7")).toBeNull();
+    expect(parseChord("C9")).toBeNull();
     expect(parseChord("Cmin7")).toBeNull();
-    expect(parseChord("C#m7")).toBeNull();
-    expect(parseChord("C6")).toBeNull();
+    expect(parseChord("C#m7b5")).toBeNull();
+    expect(parseChord("Cm6")).toBeNull();
     expect(parseChord("H")).toBeNull();
     expect(parseChord("B#")).toBeNull();
     expect(parseChord("cmin")).toBeNull();

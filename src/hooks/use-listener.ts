@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CHORD_CONFIDENCE_THRESHOLD } from "../components/chord-card";
 import {
+  analyzeChordSpectrum,
   AudioEngine,
   autoCorrelate,
   bestChord,
   CLARITY_MIN,
-  computeChroma,
   freqToNote,
 } from "../lib/audio-engine";
 import { A4_DEFAULT, toA440 } from "../lib/concert-pitch";
@@ -142,6 +142,22 @@ const HOLD_LOCK_MS = 100;
 const HOLD_TOLERANCE_SEMITONES = 0.6;
 const EMPTY_HOLD = { midi: -1, freq: -1, startTs: 0 };
 
+function chordRootPrefix(label: string): string {
+  return label.length >= 2 && label[1] === "#" ? label.slice(0, 2) : label.slice(0, 1);
+}
+
+function isPowerLabel(label: string): boolean {
+  return label.endsWith("5");
+}
+
+// Power and sus chords say that the third is missing. It is often just quiet,
+// or late in a slow strum, so they have to wait a little longer to be named.
+const THIRDLESS_WAIT_MS = 150;
+
+function isThirdless(label: string): boolean {
+  return isPowerLabel(label) || label.includes("sus");
+}
+
 function bufferRms(buf: Float32Array): number {
   let sum = 0;
   for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
@@ -174,12 +190,16 @@ export function createListenerCore(
   let hold = { ...EMPTY_HOLD };
   let lastHeld: HeldNote | null = null;
   const chromaSmoothed = new Array<number>(12).fill(0);
+  const bassSmoothed = new Array<number>(12).fill(0);
+  let singleNoteSmoothed = 0;
   let hasChord = false;
   let lastChordStepAt = 0;
   let inChordSound = false;
   let hasChroma = false;
   let strumStartAt = 0;
   let shownLabel: string | null = null;
+  let strumFullRoot: string | null = null;
+  let thirdlessSince: number | null = null;
   let emittedKey: string | null = null;
 
   const emitPitch = (value: number) => {
@@ -223,11 +243,15 @@ export function createListenerCore(
 
   const resetChordState = () => {
     chromaSmoothed.fill(0);
+    bassSmoothed.fill(0);
+    singleNoteSmoothed = 0;
     lastChordStepAt = 0;
     inChordSound = false;
     hasChroma = false;
     strumStartAt = 0;
     shownLabel = null;
+    strumFullRoot = null;
+    thirdlessSince = null;
   };
 
   const resetModeState = () => {
@@ -318,37 +342,67 @@ export function createListenerCore(
           hasChroma = false;
         }
         if (now - strumStartAt >= CHORD_SETTLE_MS) {
-          // computeChroma works out each bin's frequency as
+          // analyzeChordSpectrum works out each bin's frequency as
           // k * sampleRate / fftSize and names it in A440. Passing
           // sampleRate * 440 / a4 scales every bin's frequency by 440 / a4,
           // so a chord played at a different concert pitch still lands on the
           // right pitch classes. The engine and its own sample rate are
           // untouched.
-          const chroma = computeChroma(spec, (engine.sampleRate * A4_DEFAULT) / a4, engine.fftSize);
+          const { chroma, bass, singleNoteRatio } = analyzeChordSpectrum(
+            spec,
+            (engine.sampleRate * A4_DEFAULT) / a4,
+            engine.fftSize,
+          );
           const changed = hasChroma && chromaSimilarity(chroma, chromaSmoothed) < CHORD_CHANGE_SIM;
           if (!hasChroma || changed) {
             // Fresh strum or sharp chord change: replace the smoothed chroma
             // instead of blending old and new into a phantom third chord.
-            for (let i = 0; i < 12; i++) chromaSmoothed[i] = chroma[i];
+            for (let i = 0; i < 12; i++) {
+              chromaSmoothed[i] = chroma[i];
+              bassSmoothed[i] = bass[i];
+            }
+            singleNoteSmoothed = singleNoteRatio;
             hasChroma = true;
             if (changed && shownLabel !== null) {
               // Drop the old name promptly and let the new strum settle.
               shownLabel = null;
+              strumFullRoot = null;
               strumStartAt = now;
               hasChroma = false;
               emitChordIfChanged(null);
+            } else if (changed) {
+              strumFullRoot = null;
             }
           } else {
             const decay = dt > 0 ? Math.exp(-dt / CHROMA_SMOOTH_TAU_MS) : 0;
             for (let i = 0; i < 12; i++) {
               chromaSmoothed[i] = chromaSmoothed[i] * decay + chroma[i] * (1 - decay);
+              bassSmoothed[i] = bassSmoothed[i] * decay + bass[i] * (1 - decay);
             }
+            singleNoteSmoothed = singleNoteSmoothed * decay + singleNoteRatio * (1 - decay);
           }
 
           if (hasChroma) {
-            const guess = bestChord(chromaSmoothed);
+            const guess = bestChord(chromaSmoothed, {
+              bass: bassSmoothed,
+              singleNoteRatio: singleNoteSmoothed,
+            });
             const keepThreshold = CHORD_CONFIDENCE_THRESHOLD - CHORD_HYSTERESIS;
-            if (
+            if (guess === null || !isThirdless(guess.label)) thirdlessSince = null;
+            else if (thirdlessSince === null) thirdlessSince = now;
+            if (guess && thirdlessSince !== null && now - thirdlessSince < THIRDLESS_WAIT_MS) {
+              guess.confidence = 0;
+            }
+            const isDecayToPower =
+              strumFullRoot !== null &&
+              guess !== null &&
+              isPowerLabel(guess.label) &&
+              chordRootPrefix(guess.label) === strumFullRoot;
+            if (isDecayToPower) {
+              // High strings decay faster than the bass root and fifth; once a
+              // fuller chord on this root has been heard in the same sound, do
+              // not downgrade it to its power chord skeleton.
+            } else if (
               shownLabel !== null &&
               guess !== null &&
               guess.label === shownLabel &&
@@ -357,6 +411,9 @@ export function createListenerCore(
               // Keep the current chord up through small confidence dips.
             } else if (guess !== null && guess.confidence >= CHORD_CONFIDENCE_THRESHOLD) {
               shownLabel = guess.label;
+              if (!isPowerLabel(guess.label)) {
+                strumFullRoot = chordRootPrefix(guess.label);
+              }
               emitChordIfChanged(guess);
             } else {
               shownLabel = null;
@@ -371,8 +428,12 @@ export function createListenerCore(
           if (hasChord) setChordState(null);
         } else if (silenceMs > CHORD_DECAY_MS) {
           inChordSound = false;
+          strumFullRoot = null;
           const silenceDecay = dt > 0 ? Math.exp(-dt / CHORD_DECAY_TAU_MS) : 1;
-          for (let i = 0; i < 12; i++) chromaSmoothed[i] *= silenceDecay;
+          for (let i = 0; i < 12; i++) {
+            chromaSmoothed[i] *= silenceDecay;
+            bassSmoothed[i] *= silenceDecay;
+          }
         }
       }
     }
