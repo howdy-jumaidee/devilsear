@@ -7,6 +7,9 @@ Dee's words: more luxurious, Apple and Legora like. The current UI is ugly.
 ## Settled by Dee
 
 - Very Apple and Legora. Same family as her other product, values below.
+- Light mode only for now. Dark is DE-19.
+- Guitar and piano, so no strings, picks or guitar shapes as decoration.
+- The chord screen needs room for long names (F#m7b5/A) and for a second name.
 - Open Google fonts only. No western display font, not even for the name.
 
 ## Starting values
@@ -30,10 +33,9 @@ One thing per screen: the note, very large. The meter supports it. Built for a p
 
 ## Still open
 
-1. Light only, or light and dark
-2. What the meter is: line, arc, or the note itself moving
-3. What in tune feels like
-4. Whether tuner, note and chord stay as three modes
+1. What the meter is: line, arc, or the note itself moving
+2. What in tune feels like
+3. Whether tuner, note and chord stay as three modes
 
 ## Output
 
