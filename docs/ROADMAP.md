@@ -28,6 +28,7 @@ Install on the home screen, works offline, more tunings, link from the band site
 
 ## Done
 
+- [x] 23 Dec 2026: Lovable version unpublished (DE-04)
 - [x] 23 Dec 2026: Lovable no longer connected to GitHub, pull request 2 merged (DE-01)
 - [x] 23 Dec 2026: build, error reporting and share image no longer depend on Lovable
 - [x] 23 Dec 2026: README, PRD, roadmap, backlog, agent rules, automatic checks on every pull request

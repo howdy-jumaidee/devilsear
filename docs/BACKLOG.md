@@ -10,7 +10,6 @@ Size: S is under an hour of agent work, M is one session, L should be split. Who
 |---|---|---|---|---|
 | DE-02 | Host on Vercel | The production address loads, the mic works on a phone, the share image shows in a link preview | Dee, Opus | S |
 | DE-03 | Settle the Bad Gringo licence | Licence bought and font added, or wordmark replaced | Dee | S |
-| DE-04 | Unpublish the Lovable version | The old address no longer serves the app. Only after DE-02 | Dee | S |
 
 ## Phase 2: A new look
 
@@ -62,4 +61,5 @@ Size: S is under an hour of agent work, M is one session, L should be split. Who
 |---|---|---|
 | DE-01 | Disconnect GitHub in Lovable, then merge | 23 Dec 2026 |
 | DE-10 | Design direction, `briefs/02`, approved drawing in `docs/design/direction.html` | 23 Dec 2026 |
+| DE-04 | Unpublish the Lovable version | 23 Dec 2026 |
 | DE-00 | Remove Lovable from code and build, `briefs/01` | 23 Dec 2026 |

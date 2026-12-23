@@ -81,7 +81,6 @@ Sound never leaves the device. On Vercel, the site counts visits with Vercel Ana
 
 - **Phone mics are weak in the bass.** Low E and chord roots suffer. Real recordings from phones come first for this reason.
 - **Font licence.** Bad Gringo is free for personal use only. A commercial licence is sold by the designer. The wordmark depends on it.
-- **Two live versions.** The old one stays on devilsear.lovable.app until the new host is live.
 
 ## Open questions
 
