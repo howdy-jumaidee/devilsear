@@ -37,6 +37,7 @@ Size: S is under an hour of agent work, M is one session, L should be split. Who
 
 | ID | Task | Done when | Who | Size |
 |---|---|---|---|---|
+| DE-67 | Keep the screen awake while the mic is on, `briefs/de-67-screen-awake.md` | A phone on a music stand stays lit until the mic is stopped | Mistral | S |
 | DE-31 | More tunings | Dee picks the list | Mistral | S |
 | DE-32 | Adjustable A4 | 430 to 450 Hz, remembered on the device | Mistral | S |
 | DE-34 | Decide on learning features | Dee decides if the app should help people practise by ear, for example hear it, guess it, then see the answer | Dee | S |
