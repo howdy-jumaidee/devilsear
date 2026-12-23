@@ -59,8 +59,8 @@
   --color-ink: var(--ink);
   --color-quiet: var(--quiet);
   --color-soft: var(--soft);
-  --color-red: var(--red);
-  --color-red-text: var(--red-text);
+  --color-tune: var(--tune);
+  --color-tune-text: var(--tune-text);
   --color-hair: var(--hair);
   --color-glass: var(--glass);
   --color-glass-solid: var(--glass-solid);
@@ -68,9 +68,9 @@
   --color-bg-top: var(--bg-top);
   --color-bg-mid: var(--bg-mid);
   --color-bg-low: var(--bg-low);
-  --color-warm-top: var(--warm-top);
-  --color-warm-mid: var(--warm-mid);
-  --color-warm-low: var(--warm-low);
+  --color-tune-top: var(--tune-top);
+  --color-tune-mid: var(--tune-mid);
+  --color-tune-low: var(--tune-low);
 
   --font-sans: "Geist", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -78,7 +78,7 @@
   --shadow-tab: 0 1px 4px rgba(17, 17, 19, 0.12);
   --shadow-key: 0 1px 3px rgba(17, 17, 19, 0.14);
   --shadow-dot: 0 4px 12px rgba(17, 17, 19, 0.25);
-  --shadow-dot-on: 0 4px 14px rgba(218, 65, 67, 0.4);
+  --shadow-dot-on: 0 4px 14px rgba(21, 128, 61, 0.35);
   --radius-card: 26px;
 }
 
@@ -88,8 +88,8 @@
   --ink: #111113;
   --quiet: #535359;
   --soft: #8b8b91;
-  --red: #da4143;
-  --red-text: #b92f32;
+  --tune: #15803d;
+  --tune-text: #15803d;
   --hair: rgba(17, 17, 19, 0.08);
   --glass: rgba(255, 255, 255, 0.52);
   --glass-solid: #f7f7f8;
@@ -97,15 +97,15 @@
   --bg-top: #c9cacd;
   --bg-mid: #e9eaec;
   --bg-low: #f4f4f5;
-  --warm-top: #e3c9c9;
-  --warm-mid: #f1e4e3;
-  --warm-low: #f7f3f3;
+  --tune-top: #d3e6d9;
+  --tune-mid: #e7f1ea;
+  --tune-low: #f2f7f3;
 
   --shadow-card: 0 1px 2px rgba(17, 17, 19, 0.04), 0 18px 40px rgba(17, 17, 19, 0.07);
   --shadow-tab: 0 1px 4px rgba(17, 17, 19, 0.12);
   --shadow-key: 0 1px 3px rgba(17, 17, 19, 0.14);
   --shadow-dot: 0 4px 12px rgba(17, 17, 19, 0.25);
-  --shadow-dot-on: 0 4px 14px rgba(218, 65, 67, 0.4);
+  --shadow-dot-on: 0 4px 14px rgba(21, 128, 61, 0.35);
   --ease-out: cubic-bezier(0.2, 0, 0, 1);
   --radius-card: 26px;
   --font-sans: "Geist", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
@@ -219,7 +219,7 @@
     pointer-events: none;
     opacity: 0;
     transition: opacity 0.25s var(--ease-out);
-    background: linear-gradient(180deg, var(--warm-top), var(--warm-mid) 42%, var(--warm-low));
+    background: linear-gradient(180deg, var(--tune-top), var(--tune-mid) 42%, var(--tune-low));
   }
 
   .shell-wash.is-on {

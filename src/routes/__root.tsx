@@ -22,7 +22,7 @@ function NotFoundComponent() {
         <div className="mt-6">
           <Link
             to="/"
-            className="inline-flex items-center justify-center rounded-md bg-red px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red/90"
+            className="inline-flex items-center justify-center rounded-md bg-ink px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-ink/90"
           >
             Go home
           </Link>
@@ -47,7 +47,7 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
               router.invalidate();
               reset();
             }}
-            className="inline-flex items-center justify-center rounded-md bg-red px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red/90"
+            className="inline-flex items-center justify-center rounded-md bg-ink px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-ink/90"
           >
             Try again
           </button>

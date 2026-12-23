@@ -83,7 +83,7 @@ export function StrobeMeter({ fine, inTune, idle }: StrobeMeterProps) {
     };
   }, [fine, idle]);
 
-  const barColor = inTune ? "bg-red" : "bg-ink/70";
+  const barColor = inTune ? "bg-tune" : "bg-ink/70";
 
   return (
     <div

@@ -10,7 +10,7 @@ const STROBE_STORAGE_KEY = "devilsear.strobe";
 /**
  * The frosted meter card, like .meter in the drawing: cents and Hz, the rail
  * with its centre tick and dot (or the optional strobe view), then the string
- * keys of the preset. The locked target string is filled, red when in tune.
+ * keys of the preset. The locked target string is filled, green when in tune.
  * Chromatic has no keys.
  *
  * Fine meter updates (dot position, cents text, Hz text) write straight to
@@ -89,7 +89,7 @@ export function TunerCard({ reading, preset }: { reading: TunerReading; preset: 
       <div className="flex min-h-[1.65em] items-center justify-between font-mono text-[13px] font-normal text-quiet">
         <b
           ref={centsRef}
-          className={inTune ? "font-medium text-red-text" : "font-medium text-ink"}
+          className={inTune ? "font-medium text-tune-text" : "font-medium text-ink"}
         />
         <div className="flex items-center gap-[10px]">
           <span ref={hzRef} />
@@ -127,7 +127,7 @@ export function TunerCard({ reading, preset }: { reading: TunerReading; preset: 
             aria-hidden="true"
             className={[
               "meter-dot absolute top-[8px] left-1/2 z-[1] -ml-[14px] h-[28px] w-[28px] rounded-full",
-              inTune ? "bg-red shadow-dot-on" : "bg-ink shadow-dot",
+              inTune ? "bg-tune shadow-dot-on" : "bg-ink shadow-dot",
               idle ? "opacity-0" : "opacity-100",
             ].join(" ")}
           />
@@ -149,7 +149,7 @@ export function TunerCard({ reading, preset }: { reading: TunerReading; preset: 
                   "h-[32px] w-[32px] cursor-pointer rounded-full text-center text-[14px] leading-[32px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
                   hit
                     ? inTune
-                      ? "bg-red font-medium text-white shadow-key"
+                      ? "bg-tune font-medium text-white shadow-key"
                       : "bg-white font-medium text-ink shadow-key"
                     : "text-quiet hover:bg-white/60",
                 ].join(" ")}
