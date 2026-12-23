@@ -1,13 +1,17 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { TunerFine, TunerReading } from "../hooks/use-tuner-reading";
 import { NOTE_NAMES } from "../lib/audio-engine";
 import type { Preset } from "../lib/presets";
 import { playReferenceTone } from "../lib/reference-tone";
+import { StrobeMeter } from "./strobe-meter";
+
+const STROBE_STORAGE_KEY = "devilsear.strobe";
 
 /**
  * The frosted meter card, like .meter in the drawing: cents and Hz, the rail
- * with its centre tick and dot, then the string keys of the preset. The
- * locked target string is filled, red when in tune. Chromatic has no keys.
+ * with its centre tick and dot (or the optional strobe view), then the string
+ * keys of the preset. The locked target string is filled, red when in tune.
+ * Chromatic has no keys.
  *
  * Fine meter updates (dot position, cents text, Hz text) write straight to
  * the DOM via refs on each pitch frame, avoiding React re-renders.
@@ -17,9 +21,45 @@ export function TunerCard({ reading, preset }: { reading: TunerReading; preset: 
   const idle = state === "idle";
   const inTune = state === "in";
 
+  const [strobe, setStrobe] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const showStrobe = strobe && !reducedMotion;
+
   const centsRef = useRef<HTMLElement>(null);
   const hzRef = useRef<HTMLSpanElement>(null);
   const dotRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      if (window.localStorage.getItem(STROBE_STORAGE_KEY) === "1") {
+        setStrobe(true);
+      }
+    } catch {
+      // Ignore storage errors (e.g. private browsing or restricted storage).
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setReducedMotion(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
+  const toggleStrobe = () => {
+    const next = !strobe;
+    setStrobe(next);
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem(STROBE_STORAGE_KEY, next ? "1" : "0");
+      } catch {
+        // Ignore storage errors.
+      }
+    }
+  };
 
   useEffect(() => {
     const apply = ({ cents, hz }: TunerFine) => {
@@ -42,37 +82,57 @@ export function TunerCard({ reading, preset }: { reading: TunerReading; preset: 
 
     apply(fine.get());
     return fine.subscribe(apply);
-  }, [fine]);
+  }, [fine, showStrobe]);
 
   return (
     <div className="card-glass w-full px-[22px] pt-[22px] pb-[18px]">
-      <div className="flex min-h-[1.65em] justify-between font-mono text-[13px] font-normal text-quiet">
+      <div className="flex min-h-[1.65em] items-center justify-between font-mono text-[13px] font-normal text-quiet">
         <b
           ref={centsRef}
           className={inTune ? "font-medium text-red-text" : "font-medium text-ink"}
         />
-        <span ref={hzRef} />
+        <div className="flex items-center gap-[10px]">
+          <span ref={hzRef} />
+          <button
+            type="button"
+            aria-pressed={strobe}
+            title={reducedMotion ? "Strobe is off when reduced motion is on" : undefined}
+            onClick={toggleStrobe}
+            className={[
+              "inline-flex h-[24px] cursor-pointer items-center rounded-full px-[10px] font-mono text-[12px] leading-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
+              strobe ? "bg-ink text-white" : "bg-ink/6 text-quiet",
+            ].join(" ")}
+          >
+            Strobe
+          </button>
+        </div>
       </div>
 
-      <div className="relative mt-[8px] mb-[6px] h-[44px]">
-        <div
-          aria-hidden="true"
-          className="absolute inset-x-0 top-[21px] h-[2px] rounded-[2px] bg-ink/14"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute top-[9px] left-1/2 -ml-px h-[26px] w-[2px] rounded-[2px] bg-ink/50"
-        />
-        <div
-          ref={dotRef}
-          aria-hidden="true"
-          className={[
-            "meter-dot absolute top-[8px] left-1/2 z-[1] -ml-[14px] h-[28px] w-[28px] rounded-full",
-            inTune ? "bg-red shadow-dot-on" : "bg-ink shadow-dot",
-            idle ? "opacity-0" : "opacity-100",
-          ].join(" ")}
-        />
-      </div>
+      {showStrobe ? (
+        <div className="mt-[8px] mb-[6px]">
+          <StrobeMeter fine={fine} inTune={inTune} idle={idle} />
+        </div>
+      ) : (
+        <div className="relative mt-[8px] mb-[6px] h-[44px]">
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-0 top-[21px] h-[2px] rounded-[2px] bg-ink/14"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute top-[9px] left-1/2 -ml-px h-[26px] w-[2px] rounded-[2px] bg-ink/50"
+          />
+          <div
+            ref={dotRef}
+            aria-hidden="true"
+            className={[
+              "meter-dot absolute top-[8px] left-1/2 z-[1] -ml-[14px] h-[28px] w-[28px] rounded-full",
+              inTune ? "bg-red shadow-dot-on" : "bg-ink shadow-dot",
+              idle ? "opacity-0" : "opacity-100",
+            ].join(" ")}
+          />
+        </div>
+      )}
 
       {preset.strings.length > 0 && (
         <div className="flex justify-between border-t border-hair pt-[14px]">
