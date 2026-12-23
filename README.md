@@ -12,7 +12,9 @@ Open it, allow the microphone, and play. Sound is analysed on your device. Nothi
 |---|---|---|
 | ![Tuner showing A2 in tune](docs/screenshots/tuner-in-tune-390.png) | ![Note screen showing D sharp 5](docs/screenshots/note-390.png) | ![Chord screen showing C major](docs/screenshots/chord-390.png) |
 
-The first screen is the tuner on a phone, shown in the red "in tune" colour. The browser layout puts the note on the right and the meter on the left.
+The first screen is the tuner on a phone, shown in the red "in tune" colour. In a wide browser window the note moves to the right and the meter to the left:
+
+![Tuner in a wide browser window, A2 slightly flat](docs/screenshots/tuner-off-pitch-1280.png)
 
 ## How to use it
 
