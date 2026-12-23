@@ -8,8 +8,9 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 import { Analytics } from "@vercel/analytics/react";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 
+import { registerServiceWorker } from "../lib/register-sw";
 import appCss from "../styles.css?url";
 
 function NotFoundComponent() {
@@ -75,6 +76,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "Tune your guitar, find the right note and chord. A browser audio tool by Johnny Devils.",
       },
       { name: "author", content: "Johnny Devils" },
+      { name: "theme-color", content: "#c9cacd" },
+      { name: "apple-mobile-web-app-title", content: "Devil's Ear" },
       { property: "og:title", content: "Devil's Ear — Tuner, Note & Chord" },
       {
         property: "og:description",
@@ -93,6 +96,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:image", content: `${__SITE_URL__}/og.png` },
     ],
     links: [
+      { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "stylesheet", href: appCss },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
       { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
@@ -128,6 +132,10 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+
+  useEffect(() => {
+    registerServiceWorker();
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>
