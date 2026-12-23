@@ -42,7 +42,7 @@ test("detects every open string to the correct pitch", () => {
     const { freq } = autoCorrelate(pluck(s.freq, s.decay), SR);
     const cents = 1200 * Math.log2(freq / s.freq);
     expect(Math.abs(cents)).toBeLessThan(40); // same note, no octave error
-    expect(freqToNote(freq).name).toBe("E".length ? freqToNote(s.freq).name : "");
+    expect(freqToNote(freq).name).toBe(freqToNote(s.freq).name);
   }
 });
 
