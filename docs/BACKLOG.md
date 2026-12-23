@@ -14,7 +14,6 @@ Size: S is under an hour of agent work, M is one session, L should be split. Who
 
 | ID | Task | Done when | Who | Size |
 |---|---|---|---|---|
-| DE-15 | Note and chord screens | Match the approved design | Mistral | M |
 | DE-16 | Start, blocked mic, no mic and error screens | Each says what happened and what to do | Mistral | S |
 | DE-17 | Accessibility pass | Contrast at AA, keyboard works, screen reader is not flooded by live updates | Opus | S |
 | DE-19 | Dark mode | Parked by Dee. Tokens in DE-11 should make it easy to add | Mistral | S |
@@ -73,6 +72,7 @@ Starts when the new UI is done. The repo is already public, but without a licenc
 | ID | Task | Date |
 |---|---|---|
 | DE-01 | Disconnect GitHub in Lovable, then merge | 23 Dec 2026 |
+| DE-15 | Note and chord screens | 23 Dec 2026 |
 | DE-42 | Listener bugs from DE-12 | 23 Dec 2026 |
 | DE-18 | Host Geist ourselves, Google Fonts gone | 23 Dec 2026 |
 | DE-14 | Live meter | 23 Dec 2026 |
