@@ -6,8 +6,6 @@ Last updated 23 Dec 2026.
 
 ## Waiting on Dee
 
-- [ ] Disconnect GitHub inside the Lovable project, then merge the pull request (DE-01)
-- [ ] Try the live site on your phone with a real guitar (DE-02)
 - [ ] Say yes to the target numbers in the PRD, or change them
 
 ## Now: 1. Free from Lovable
@@ -16,7 +14,7 @@ Done when the app is live on its new host and the Lovable version is unpublished
 
 ## Next: 2. A new look
 
-Dee and Opus settle one screen in three states. Then tokens, then the build. Done when all three modes use the new design and pass the accessibility check.
+Started 23 Dec 2026 with the design direction (DE-10). Dee and Opus settle one screen in three states. Then tokens, then the build. Done when all three modes use the new design and pass the accessibility check.
 
 ## Then: 3. An engine you can trust
 
@@ -32,6 +30,10 @@ MIT licence, a new README and a clear way to help, above all with the sound engi
 
 ## Done
 
+- [x] 23 Dec 2026: a new look. Tuner, note and chord in the approved design, Geist hosted here, accessibility pass (DE-10 to DE-18). Waiting for Dee's merge
+- [x] 23 Dec 2026: microphone works on Dee's phone, live site (DE-02)
+- [x] 23 Dec 2026: Lovable version unpublished (DE-04)
+- [x] 23 Dec 2026: Lovable no longer connected to GitHub, pull request 2 merged (DE-01)
 - [x] 23 Dec 2026: Bad Gringo is gone. Open Google fonts only, Dee decided
 - [x] 23 Dec 2026: build, error reporting and share image no longer depend on Lovable
 - [x] 23 Dec 2026: README, PRD, roadmap, backlog, agent rules, automatic checks on every pull request

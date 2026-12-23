@@ -89,7 +89,6 @@ Sound never leaves the device. On Vercel, the site counts visits with Vercel Ana
 - **All chords is a big ask.** More chord types means more ways to be wrong. They are added in groups, and a group ships only if the earlier ones do not get worse. Big jazz chords through a phone mic may never be reliable.
 - **Piano is a different sound.** Wider range, longer ring, pedal. It needs its own recordings.
 - **Phone mics are weak in the bass.** Low E and chord roots suffer. Real recordings from phones come first for this reason.
-- **Two live versions.** The old one stays on devilsear.lovable.app until the new host is live.
 
 ## Decided by Dee, 23 December 2026
 

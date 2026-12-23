@@ -8,23 +8,11 @@ Size: S is under an hour of agent work, M is one session, L should be split. Who
 
 | ID | Task | Done when | Who | Size |
 |---|---|---|---|---|
-| DE-01 | Disconnect GitHub in Lovable, then merge | A push to `main` no longer shows up in Lovable | Dee | S |
-| DE-02 | Host on Vercel | `devilsear.johnnydevils.com` loads, the mic works on a phone, the share image shows in a link preview | Dee, Opus | S |
-| DE-04 | Unpublish the Lovable version | The old address no longer serves the app. Only after DE-02 | Dee | S |
 
 ## Phase 2: A new look
 
 | ID | Task | Done when | Who | Size |
 |---|---|---|---|---|
-| DE-10 | Design direction, `briefs/02` | Dee approves one screen: waiting, off pitch, in tune | Dee, Opus | M |
-| DE-11 | Tokens: colour, type, spacing | No raw colours left in components, old aliases gone | Mistral | S |
-| DE-12 | Split `routes/index.tsx` into components | Same behaviour, no file over 250 lines | Neon | M |
-| DE-13 | Tuner screen | Matches the approved design, readable from a metre away | Mistral | M |
-| DE-14 | Live meter | Smooth on a mid range phone, no React render per frame | Neon | M |
-| DE-15 | Note and chord screens | Match the approved design | Mistral | M |
-| DE-16 | Start, blocked mic, no mic and error screens | Each says what happened and what to do | Mistral | S |
-| DE-17 | Accessibility pass | Contrast at AA, keyboard works, screen reader is not flooded by live updates | Opus | S |
-| DE-18 | Host the font ourselves | Geist served from the repo with its licence file. No calls to Google. Oswald and Barlow gone, share image redone | Mistral | S |
 | DE-19 | Dark mode | Parked by Dee. Tokens in DE-11 should make it easy to add | Mistral | S |
 
 ## Phase 3: An engine you can trust (parked)
@@ -42,7 +30,7 @@ Size: S is under an hour of agent work, M is one session, L should be split. Who
 | DE-25 | Wait for the strum to settle | No wrong chord flashes in the first moments | Neon | M |
 | DE-26 | Honest confidence | Wrong answers are shown as unsure | Neon | M |
 | DE-27 | Tighter in tune window | 3 cents either way, steady on a held string | Neon | S |
-| DE-28 | Wrong single notes | Every wrong note in the recordings explained and fixed | Neon | M |
+| DE-28 | Wrong single notes | Every wrong note in the recordings explained and fixed. Lead from 23 Dec, fixed in the listener: going straight from one note to the next, the held name stayed on the semitone the glide passed first. Test tones: 3 of 5 note changes wrong before, 5 of 5 right after. Still to check on real recordings. A short glide can still leave one passing pill in the history. | Neon | M |
 | DE-29 | Move detection off the main thread | No dropped frames on a phone | Neon | M |
 
 ## Phase 4: Ready for everyone learning by ear
@@ -80,5 +68,18 @@ Starts when the new UI is done. The repo is already public, but without a licenc
 
 | ID | Task | Date |
 |---|---|---|
+| DE-02 | Host on Vercel | 23 Dec 2026 |
+| DE-01 | Disconnect GitHub in Lovable, then merge | 23 Dec 2026 |
+| DE-17 | Accessibility pass | 23 Dec 2026 |
+| DE-16 | Start, blocked mic, no mic and error screens | 23 Dec 2026 |
+| DE-15 | Note and chord screens | 23 Dec 2026 |
+| DE-42 | Listener bugs from DE-12 | 23 Dec 2026 |
+| DE-18 | Host Geist ourselves, Google Fonts gone | 23 Dec 2026 |
+| DE-14 | Live meter | 23 Dec 2026 |
+| DE-13 | Tuner screen | 23 Dec 2026 |
+| DE-12 | Split `routes/index.tsx` into components | 23 Dec 2026 |
+| DE-11 | Tokens: colour, type, spacing | 23 Dec 2026 |
+| DE-10 | Design direction, `briefs/02`, approved drawing in `docs/design/direction.html` | 23 Dec 2026 |
+| DE-04 | Unpublish the Lovable version | 23 Dec 2026 |
 | DE-00 | Remove Lovable from code and build, `briefs/01` | 23 Dec 2026 |
 | DE-03 | Drop Bad Gringo, open Google fonts only | 23 Dec 2026 |

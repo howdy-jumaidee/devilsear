@@ -2,6 +2,52 @@
 @source "../src";
 @import "tw-animate-css";
 
+@font-face {
+  font-family: "Geist";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(/fonts/geist-latin-wght-normal.woff2) format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Geist";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(/fonts/geist-latin-ext-wght-normal.woff2) format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Geist Mono";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(/fonts/geist-mono-latin-wght-normal.woff2) format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Geist Mono";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(/fonts/geist-mono-latin-ext-wght-normal.woff2) format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
@@ -9,141 +55,104 @@
   --radius-md: 2px;
   --radius-lg: 2px;
   --radius-xl: 2px;
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
 
-  /* Johnny Devils brand tokens */
-  --color-brand-black: #121212;
-  --color-brand-cream: #F9F8F2;
-  --color-brand-amber: #DA4143;
-  --color-brand-rust: #A82F31;
-  --color-brand-smoke: #EDE8DE;
-  --color-brand-muted: #7A7A7A;
+  --color-ink: var(--ink);
+  --color-quiet: var(--quiet);
+  --color-soft: var(--soft);
+  --color-red: var(--red);
+  --color-red-text: var(--red-text);
+  --color-hair: var(--hair);
+  --color-glass: var(--glass);
+  --color-glass-solid: var(--glass-solid);
+  --color-edge: var(--edge);
+  --color-bg-top: var(--bg-top);
+  --color-bg-mid: var(--bg-mid);
+  --color-bg-low: var(--bg-low);
+  --color-warm-top: var(--warm-top);
+  --color-warm-mid: var(--warm-mid);
+  --color-warm-low: var(--warm-low);
 
-  /* Legacy token aliases kept so existing components map to the brand palette */
-  --color-paper: var(--brand-cream);
-  --color-ink: var(--brand-black);
-  --color-accent-amber: var(--brand-amber);
-  --color-accent-rust: var(--brand-rust);
-  --color-muted-ink: var(--brand-muted);
-  --color-amber-hot: var(--brand-amber);
-
-  --font-display: "Oswald", "Impact", "Haettenschweiler", "Arial Narrow Bold", sans-serif;
-  --font-serif: "Barlow", system-ui, sans-serif;
-  --font-mono-vintage: "Barlow", system-ui, sans-serif;
+  --font-sans: "Geist", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --shadow-card: 0 1px 2px rgba(17, 17, 19, 0.04), 0 18px 40px rgba(17, 17, 19, 0.07);
+  --shadow-tab: 0 1px 4px rgba(17, 17, 19, 0.12);
+  --shadow-key: 0 1px 3px rgba(17, 17, 19, 0.14);
+  --shadow-dot: 0 4px 12px rgba(17, 17, 19, 0.25);
+  --shadow-dot-on: 0 4px 14px rgba(218, 65, 67, 0.4);
+  --radius-card: 26px;
 }
 
 :root {
   --radius: 2px;
 
-  /* Johnny Devils palette */
-  --brand-black: #121212;
-  --brand-cream: #F9F8F2;
-  --brand-amber: #DA4143;
-  --brand-rust: #A82F31;
-  --brand-smoke: #EDE8DE;
-  --brand-muted: #7A7A7A;
+  --ink: #111113;
+  --quiet: #535359;
+  --soft: #8b8b91;
+  --red: #da4143;
+  --red-text: #b92f32;
+  --hair: rgba(17, 17, 19, 0.08);
+  --glass: rgba(255, 255, 255, 0.52);
+  --glass-solid: #f7f7f8;
+  --edge: rgba(255, 255, 255, 0.85);
+  --bg-top: #c9cacd;
+  --bg-mid: #e9eaec;
+  --bg-low: #f4f4f5;
+  --warm-top: #e3c9c9;
+  --warm-mid: #f1e4e3;
+  --warm-low: #f7f3f3;
 
-  /* Legacy aliases */
-  --paper: var(--brand-cream);
-  --ink: var(--brand-black);
-  --accent-amber: var(--brand-amber);
-  --accent-rust: var(--brand-rust);
-  --muted-ink: var(--brand-muted);
-  --amber-hot: var(--brand-amber);
-
-  --background: var(--brand-cream);
-  --foreground: var(--brand-black);
-  --card: var(--brand-smoke);
-  --card-foreground: var(--brand-black);
-  --popover: var(--brand-cream);
-  --popover-foreground: var(--brand-black);
-  --primary: var(--brand-amber);
-  --primary-foreground: var(--brand-black);
-  --secondary: var(--brand-smoke);
-  --secondary-foreground: var(--brand-black);
-  --muted: var(--brand-smoke);
-  --muted-foreground: var(--brand-muted);
-  --accent: var(--brand-amber);
-  --accent-foreground: var(--brand-black);
-  --destructive: var(--brand-rust);
-  --destructive-foreground: var(--brand-cream);
-  --border: rgba(18, 18, 18, 0.15);
-  --input: rgba(18, 18, 18, 0.2);
-  --ring: var(--brand-amber);
-  --chart-1: var(--brand-amber);
-  --chart-2: var(--brand-rust);
-  --chart-3: var(--brand-black);
-  --chart-4: var(--brand-muted);
-  --chart-5: var(--brand-smoke);
-  --sidebar: var(--brand-cream);
-  --sidebar-foreground: var(--brand-black);
-  --sidebar-primary: var(--brand-amber);
-  --sidebar-primary-foreground: var(--brand-black);
-  --sidebar-accent: var(--brand-smoke);
-  --sidebar-accent-foreground: var(--brand-black);
-  --sidebar-border: var(--border);
-  --sidebar-ring: var(--ring);
+  --shadow-card: 0 1px 2px rgba(17, 17, 19, 0.04), 0 18px 40px rgba(17, 17, 19, 0.07);
+  --shadow-tab: 0 1px 4px rgba(17, 17, 19, 0.12);
+  --shadow-key: 0 1px 3px rgba(17, 17, 19, 0.14);
+  --shadow-dot: 0 4px 12px rgba(17, 17, 19, 0.25);
+  --shadow-dot-on: 0 4px 14px rgba(218, 65, 67, 0.4);
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --radius-card: 26px;
+  --font-sans: "Geist", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 @layer base {
   * {
-    border-color: var(--color-border);
+    border-color: var(--hair);
   }
 
   html {
     scroll-behavior: smooth;
   }
 
-  html, body {
-    background-color: var(--color-background);
-    color: var(--color-foreground);
-    font-family: var(--font-serif);
+  html,
+  body {
+    background: linear-gradient(180deg, var(--bg-top), var(--bg-mid) 38%, var(--bg-low));
+    background-attachment: fixed;
+    color: var(--ink);
+    font-family: var(--font-sans);
     font-weight: 400;
     line-height: 1.65;
   }
 
   /* Hide scrollbars (still scrollable) */
-  body::-webkit-scrollbar { width: 0; height: 0; }
-  body { scrollbar-width: none; }
+  body::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+  }
+  body {
+    scrollbar-width: none;
+  }
 
   body {
     min-height: 100vh;
     position: relative;
   }
 
-  /* Film-grain overlay — subtle, worn analog feel */
-  body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 100;
-    opacity: 0.08;
-    mix-blend-mode: overlay;
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.9 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
-  }
-
-  h1, h2, h3, h4, h5, h6, .font-display {
-    font-family: var(--font-display);
-    font-weight: 700;
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-sans);
+    font-weight: 400;
     letter-spacing: -0.02em;
     line-height: 1.05;
     text-transform: none;
@@ -151,47 +160,26 @@
 
   /* Text selection */
   ::selection {
-    background: var(--brand-amber);
-    color: var(--brand-cream);
+    background: var(--ink);
+    color: #fff;
   }
 
   /* Focus ring */
   :focus-visible {
-    outline: 2px solid var(--brand-amber);
+    outline: 2px solid var(--ink);
     outline-offset: 3px;
   }
 }
 
-@utility font-display {
-  font-family: var(--font-display);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-@utility font-vintage {
-  /* Eyebrow / label style */
-  font-family: var(--font-serif);
-  font-weight: 600;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-}
-
-/* Amber divider between sections */
-@utility rule-worn {
-  border-top: 1px solid rgba(218, 65, 67, 0.35);
-}
-
-@keyframes needle-glow {
-  0%, 100% { filter: drop-shadow(0 0 6px rgba(218, 65, 67, 0.7)); }
-  50%      { filter: drop-shadow(0 0 14px rgba(218, 65, 67, 0.95)); }
-}
-
-@utility glow-amber {
-  animation: needle-glow 1.6s ease-in-out infinite;
-}
-
 @keyframes fade-up {
-  from { opacity: 0; transform: translateY(20px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @utility fade-up {
@@ -199,8 +187,92 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .glow-amber { animation: none; }
-  .fade-up { animation: none; }
-  html { scroll-behavior: auto; }
-  * { transition-duration: 0.001ms !important; animation-duration: 0.001ms !important; }
+  .fade-up {
+    animation: none;
+  }
+  .meter-dot {
+    transition: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+  * {
+    transition-duration: 0.001ms !important;
+    animation-duration: 0.001ms !important;
+  }
+}
+
+/* App shell and card, from docs/design/direction.html. The shell root is the
+   query container, so one markup serves a phone frame and a browser window. */
+@layer components {
+  .shell {
+    container-type: inline-size;
+    position: relative;
+    isolation: isolate;
+  }
+
+  /* Warm wash behind everything, fades in when the tuner is in tune. */
+  .shell-wash {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.25s var(--ease-out);
+    background: linear-gradient(180deg, var(--warm-top), var(--warm-mid) 42%, var(--warm-low));
+  }
+
+  .shell-wash.is-on {
+    opacity: 1;
+  }
+
+  .shell-grid {
+    position: relative;
+    display: grid;
+    padding: 26px 20px 20px;
+    grid-template-rows: auto auto 1fr auto auto;
+    grid-template-columns: 100%;
+    grid-template-areas: "top" "say" "note" "card" "bar";
+  }
+
+  /* Frosted card. Solid where backdrop-filter is missing, see @supports below.
+     The -webkit- copy sits in its own @supports rule because the build
+     minifier keeps only the last of two identical prefixed declarations. */
+  .card-glass {
+    background: var(--glass);
+    border-radius: var(--radius-card);
+    box-shadow:
+      inset 0 0 0 1px var(--edge),
+      var(--shadow-card);
+    backdrop-filter: blur(24px) saturate(1.3);
+  }
+
+  @supports (-webkit-backdrop-filter: blur(1px)) {
+    .card-glass {
+      -webkit-backdrop-filter: blur(24px) saturate(1.3);
+    }
+  }
+
+  .meter-dot {
+    transition:
+      left 160ms var(--ease-out),
+      background-color 200ms var(--ease-out),
+      opacity 200ms var(--ease-out);
+  }
+
+  @container (min-width: 760px) {
+    .shell-grid {
+      padding: 34px 44px;
+      column-gap: 40px;
+      grid-template-rows: auto 1fr auto auto;
+      grid-template-columns: minmax(340px, 400px) 1fr;
+      grid-template-areas: "top top" "say note" "card note" "bar bar";
+    }
+  }
+
+  @supports not (backdrop-filter: blur(1px)) {
+    .card-glass {
+      background: var(--glass-solid);
+    }
+  }
 }

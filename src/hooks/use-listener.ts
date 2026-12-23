@@ -1,0 +1,253 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  AudioEngine,
+  autoCorrelate,
+  bestChord,
+  CLARITY_MIN,
+  computeChroma,
+  freqToNote,
+} from "../lib/audio-engine";
+import { classifyMicError, type MicError } from "../lib/mic-errors";
+import type { Mode } from "../lib/presets";
+
+export type PitchStore = {
+  get: () => number;
+  subscribe: (fn: (pitch: number) => void) => () => void;
+};
+
+export type HeldNote = { midi: number; freq: number };
+export type ChordReading = { label: string; confidence: number };
+export type AudioSource = Pick<
+  AudioEngine,
+  "getTimeDomain" | "getFrequencyData" | "sampleRate" | "fftSize"
+>;
+
+export function useListener(mode: Mode) {
+  const [running, setRunning] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [error, setError] = useState<MicError | null>(null);
+  const engineRef = useRef<AudioEngine | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const [heldNote, setHeldNote] = useState<HeldNote | null>(null);
+  const [chord, setChord] = useState<ChordReading | null>(null);
+  const [core] = useState(() =>
+    createListenerCore(mode, setHeldNote, setChord, () => setPaused(true)),
+  );
+  const { pitchStore } = core;
+
+  // engineRef is claimed before the await: a second start returns at once, and
+  // the unmount cleanup can stop a mic that is still opening (mic.cancelled).
+  const start = useCallback(async () => {
+    if (engineRef.current) return;
+    setError(null);
+    const engine = new AudioEngine();
+    engineRef.current = engine;
+    const mic = { cancelled: false, stop: engine.stop.bind(engine) };
+    engine.stop = () => {
+      mic.cancelled = true;
+      mic.stop();
+    };
+    try {
+      await engine.start();
+    } catch (e: unknown) {
+      mic.stop();
+      if (engineRef.current === engine) engineRef.current = null;
+      setError(classifyMicError(e));
+      return;
+    }
+    if (mic.cancelled || engineRef.current !== engine) return mic.stop();
+    setRunning(true);
+  }, []);
+
+  const stop = useCallback(() => {
+    engineRef.current?.stop();
+    engineRef.current = null;
+    setRunning(false);
+    setPaused(false);
+    core.resetAll();
+  }, [core]);
+
+  useEffect(() => {
+    core.syncMode(mode, running);
+  }, [core, mode, running]);
+
+  // Main animation loop (with idle auto-pause)
+  useEffect(() => {
+    if (!running) return;
+    if (paused) {
+      const iv = setInterval(() => {
+        const buf = engineRef.current?.getTimeDomain();
+        if (buf && bufferRms(buf) > 0.012) {
+          core.resume(performance.now(), true);
+          setPaused(false);
+        }
+      }, 250);
+      return () => clearInterval(iv);
+    }
+
+    core.resume(performance.now());
+    const loop = () => {
+      const engine = engineRef.current;
+      if (!engine || !core.step(engine, mode, performance.now())) return;
+      rafRef.current = requestAnimationFrame(loop);
+    };
+    rafRef.current = requestAnimationFrame(loop);
+    return () => {
+      if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
+    };
+  }, [core, running, mode, paused]);
+
+  useEffect(() => () => engineRef.current?.stop(), []);
+
+  return { running, paused, error, pitchStore, heldNote, chord, start, stop };
+}
+
+const IDLE_PAUSE_MS = 20_000;
+const NOTE_RELEASE_MS = 2_000;
+const CHORD_DECAY_MS = 130;
+const CHORD_CLEAR_MS = 1_500;
+const HOLD_LOCK_MS = 100;
+const HOLD_TOLERANCE_SEMITONES = 0.6;
+const EMPTY_HOLD = { midi: -1, freq: -1, startTs: 0 };
+
+function bufferRms(buf: Float32Array): number {
+  let sum = 0;
+  for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+  return Math.sqrt(sum / buf.length);
+}
+
+export function createListenerCore(
+  initialMode: Mode,
+  onHeldNote: (note: HeldNote | null) => void,
+  onChord: (chord: ChordReading | null) => void,
+  onPause: () => void,
+) {
+  let prevMode: Mode = initialMode;
+  let lastSignalAt = 0;
+  let smoothedPitch = -1;
+  const listeners = new Set<(pitch: number) => void>();
+  let hold = { ...EMPTY_HOLD };
+  let lastHeld: HeldNote | null = null;
+  const chromaSmoothed = new Array<number>(12).fill(0);
+  let hasChord = false;
+
+  const emitPitch = (value: number) => {
+    smoothedPitch = value;
+    for (const fn of listeners) fn(value);
+  };
+
+  const pitchStore: PitchStore = {
+    get: () => smoothedPitch,
+    subscribe: (fn) => {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+  };
+
+  const setHeld = (next: HeldNote | null) => {
+    lastHeld = next;
+    onHeldNote(next);
+  };
+  const setChordState = (next: ChordReading | null) => {
+    hasChord = next !== null;
+    onChord(next);
+  };
+
+  const resetModeState = () => {
+    emitPitch(-1);
+    hold = { ...EMPTY_HOLD };
+    setHeld(null);
+    setChordState(null);
+    chromaSmoothed.fill(0);
+  };
+
+  const syncMode = (nextMode: Mode, running: boolean): boolean => {
+    if (nextMode === prevMode) return false;
+    prevMode = nextMode;
+    if (running) resetModeState();
+    return true;
+  };
+
+  const step = (engine: AudioSource, mode: Mode, now: number): boolean => {
+    let sawSignal = false;
+
+    if (mode === "tuner" || mode === "note") {
+      const buf = engine.getTimeDomain();
+      if (buf) {
+        const { freq: f, clarity } = autoCorrelate(buf, engine.sampleRate);
+        if (f > 0 && clarity >= CLARITY_MIN) {
+          sawSignal = true;
+          const smoothing = mode === "note" ? 0.85 : 0.5;
+          const next = smoothedPitch > 0 ? smoothedPitch * smoothing + f * (1 - smoothing) : f;
+          emitPitch(next);
+
+          if (mode === "note") {
+            const { midi } = freqToNote(next);
+            const withinTolerance =
+              hold.startTs > 0 &&
+              hold.freq > 0 &&
+              Math.abs(12 * Math.log2(next / hold.freq)) <= HOLD_TOLERANCE_SEMITONES;
+            if (withinTolerance) {
+              hold.freq = hold.freq * 0.9 + next * 0.1;
+              // The name follows the held frequency. A hold that starts mid
+              // glide between two notes would otherwise keep the semitone it
+              // passed first (DE-28 lead).
+              hold.midi = freqToNote(hold.freq).midi;
+            } else hold = { midi, freq: next, startTs: now };
+
+            const heldChanged =
+              !lastHeld || lastHeld.midi !== hold.midi || Math.abs(hold.freq - lastHeld.freq) > 1;
+            if (now - hold.startTs >= HOLD_LOCK_MS && heldChanged) {
+              setHeld({ midi: hold.midi, freq: hold.freq });
+            }
+          }
+        } else {
+          if (smoothedPitch > 0) emitPitch(-1);
+          if (mode === "note" && now - lastSignalAt > NOTE_RELEASE_MS) {
+            if (hold.midi !== -1) hold = { ...EMPTY_HOLD };
+            if (lastHeld !== null) setHeld(null);
+          }
+        }
+      }
+    } else if (mode === "chord") {
+      const spec = engine.getFrequencyData();
+      const timeBuf = engine.getTimeDomain();
+      const rms = timeBuf ? bufferRms(timeBuf) : 0;
+      if (spec && rms > 0.015) {
+        sawSignal = true;
+        const chroma = computeChroma(spec, engine.sampleRate, engine.fftSize);
+        for (let i = 0; i < 12; i++) chromaSmoothed[i] = chromaSmoothed[i] * 0.7 + chroma[i] * 0.3;
+        const guess = bestChord(chromaSmoothed);
+        if (guess) setChordState(guess);
+      } else {
+        const silenceMs = now - lastSignalAt;
+        if (silenceMs > CHORD_CLEAR_MS) {
+          chromaSmoothed.fill(0);
+          if (hasChord) setChordState(null);
+        } else if (silenceMs > CHORD_DECAY_MS) {
+          for (let i = 0; i < 12; i++) chromaSmoothed[i] *= 0.85;
+        }
+      }
+    }
+
+    if (sawSignal) lastSignalAt = now;
+    else if (now - lastSignalAt > IDLE_PAUSE_MS) {
+      onPause();
+      return false;
+    }
+    return true;
+  };
+
+  const resetAll = () => {
+    lastSignalAt = 0;
+    resetModeState();
+  };
+  const resume = (now: number, resetPitch = false) => {
+    lastSignalAt = now;
+    if (resetPitch) smoothedPitch = -1;
+  };
+  const getHold = () => ({ ...hold });
+  const getChroma = () => [...chromaSmoothed];
+
+  return { pitchStore, syncMode, step, resetAll, resume, getHold, getChroma };
+}

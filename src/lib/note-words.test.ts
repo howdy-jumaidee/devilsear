@@ -1,0 +1,111 @@
+import { describe, expect, test } from "bun:test";
+import { NOTE_NAMES } from "./audio-engine";
+import { noteWords, parseChord } from "./note-words";
+
+describe("noteWords", () => {
+  test("sharps get a real sharp sign, a spoken name and the flat as other name", () => {
+    expect(noteWords("C#")).toEqual({
+      display: "C♯",
+      spoken: "C sharp",
+      other: "also D flat",
+    });
+    expect(noteWords("D#")).toEqual({
+      display: "D♯",
+      spoken: "D sharp",
+      other: "also E flat",
+    });
+    expect(noteWords("F#")).toEqual({
+      display: "F♯",
+      spoken: "F sharp",
+      other: "also G flat",
+    });
+    expect(noteWords("G#")).toEqual({
+      display: "G♯",
+      spoken: "G sharp",
+      other: "also A flat",
+    });
+    expect(noteWords("A#")).toEqual({
+      display: "A♯",
+      spoken: "A sharp",
+      other: "also B flat",
+    });
+  });
+
+  test("naturals have no other name", () => {
+    for (const name of ["C", "D", "E", "F", "G", "A", "B"]) {
+      expect(noteWords(name)).toEqual({ display: name, spoken: name, other: null });
+    }
+  });
+
+  test("anything the engine would not say returns null", () => {
+    expect(noteWords("H")).toBeNull();
+    expect(noteWords("Db")).toBeNull();
+    expect(noteWords("C##")).toBeNull();
+    expect(noteWords("c")).toBeNull();
+    expect(noteWords("")).toBeNull();
+  });
+});
+
+describe("parseChord", () => {
+  test("major: root alone", () => {
+    expect(parseChord("C")).toEqual({
+      root: "C",
+      type: "major",
+      short: "C",
+      spoken: "C major",
+      tones: [
+        { pitch: "C", interval: "Root" },
+        { pitch: "E", interval: "Major third" },
+        { pitch: "G", interval: "Fifth" },
+      ],
+    });
+  });
+
+  test("minor with a sharp root", () => {
+    expect(parseChord("C#min")).toEqual({
+      root: "C♯",
+      type: "minor",
+      short: "C♯m",
+      spoken: "C sharp minor",
+      tones: [
+        { pitch: "C♯", interval: "Root" },
+        { pitch: "E", interval: "Minor third" },
+        { pitch: "G♯", interval: "Fifth" },
+      ],
+    });
+  });
+
+  test("dominant seventh", () => {
+    expect(parseChord("A7")).toEqual({
+      root: "A",
+      type: "seventh",
+      short: "A7",
+      spoken: "A seventh",
+      tones: [
+        { pitch: "A", interval: "Root" },
+        { pitch: "C♯", interval: "Major third" },
+        { pitch: "E", interval: "Fifth" },
+        { pitch: "G", interval: "Minor seventh" },
+      ],
+    });
+  });
+
+  test("every label the engine can produce parses", () => {
+    for (const root of NOTE_NAMES) {
+      for (const suffix of ["", "min", "7"]) {
+        expect(parseChord(root + suffix)).not.toBeNull();
+      }
+    }
+  });
+
+  test("unknown labels return null", () => {
+    expect(parseChord("Cmaj7")).toBeNull();
+    expect(parseChord("Cmin7")).toBeNull();
+    expect(parseChord("C#m7")).toBeNull();
+    expect(parseChord("C6")).toBeNull();
+    expect(parseChord("H")).toBeNull();
+    expect(parseChord("B#")).toBeNull();
+    expect(parseChord("cmin")).toBeNull();
+    expect(parseChord("")).toBeNull();
+  });
+});
