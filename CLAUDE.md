@@ -31,7 +31,7 @@ Local Bun is 1.3.14, older than the one that wrote `bun.lock`. `bun install` rew
 3. Read the whole diff. Agents must not commit or push.
 4. Run `bun run check` (lint, types, tests, build). Open the app for any visual change.
 5. If it fails, send the failure back once. If it fails again, move the task from Mistral to Neon, or fix it yourself.
-6. Commit with a message that says what changed. Never commit to `main`. Dee merges.
+6. Commit with a message that says what changed. Never commit to `main` directly: always a branch and a pull request. Opus merges its own pull requests once the diff is reviewed, `bun run check` passes and CI and the Vercel preview pass, then checks the live site. Dee does not need to be asked (Dee, 23 Dec 2026).
 
 ## Rules
 
