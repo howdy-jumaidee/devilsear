@@ -13,7 +13,6 @@ Size: S is under an hour of agent work, M is one session, L should be split. Who
 
 | ID | Task | Done when | Who | Size |
 |---|---|---|---|---|
-| DE-43 | Tuning picker as a real menu, `briefs/de-43-picker.md` | Opens below the pill, no ring on a mouse click, full keyboard support. "Stays on your device" gone | Neon | S |
 | DE-19 | Dark mode | Parked by Dee. Tokens in DE-11 should make it easy to add | Mistral | S |
 
 ## Phase 3: An engine you can trust (parked)
@@ -74,6 +73,7 @@ Starts when the new UI is done. The repo is already public, but without a licenc
 | DE-17 | Accessibility pass | 23 Dec 2026 |
 | DE-16 | Start, blocked mic, no mic and error screens | 23 Dec 2026 |
 | DE-15 | Note and chord screens | 23 Dec 2026 |
+| DE-43 | Tuning picker as a real menu | 23 Dec 2026 |
 | DE-42 | Listener bugs from DE-12 | 23 Dec 2026 |
 | DE-18 | Host Geist ourselves, Google Fonts gone | 23 Dec 2026 |
 | DE-14 | Live meter | 23 Dec 2026 |
