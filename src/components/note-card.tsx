@@ -21,7 +21,13 @@ export function NoteCard({ pitchStore, held }: { pitchStore: PitchStore; held: H
   const lastMidiRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (held == null || held.midi === lastMidiRef.current) return;
+    // A release clears the last note, so playing the same note again after a
+    // pause adds a new pill. A held note that only drifts does not.
+    if (held == null) {
+      lastMidiRef.current = null;
+      return;
+    }
+    if (held.midi === lastMidiRef.current) return;
     lastMidiRef.current = held.midi;
     setHistory((h) => [...h, { midi: held.midi, label: `${held.name}${held.octave}` }].slice(-4));
   }, [held]);

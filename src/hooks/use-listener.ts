@@ -187,8 +187,13 @@ export function createListenerCore(
               hold.startTs > 0 &&
               hold.freq > 0 &&
               Math.abs(12 * Math.log2(next / hold.freq)) <= HOLD_TOLERANCE_SEMITONES;
-            if (withinTolerance) hold.freq = hold.freq * 0.9 + next * 0.1;
-            else hold = { midi, freq: next, startTs: now };
+            if (withinTolerance) {
+              hold.freq = hold.freq * 0.9 + next * 0.1;
+              // The name follows the held frequency. A hold that starts mid
+              // glide between two notes would otherwise keep the semitone it
+              // passed first (DE-28 lead).
+              hold.midi = freqToNote(hold.freq).midi;
+            } else hold = { midi, freq: next, startTs: now };
 
             const heldChanged =
               !lastHeld || lastHeld.midi !== hold.midi || Math.abs(hold.freq - lastHeld.freq) > 1;

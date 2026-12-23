@@ -293,3 +293,35 @@ describe("createListenerCore: held note deduplication", () => {
     expect(heldEvents[3]?.midi).toBe(71);
   });
 });
+
+describe("createListenerCore: note to note without a pause", () => {
+  // DE-28 lead: the smoothed pitch glides through the semitones between two
+  // notes. The held name must follow the held frequency, not the semitone
+  // the glide happened to pass when the hold started.
+  for (const [from, to] of [
+    [69, 72],
+    [72, 69],
+    [64, 67],
+    [67, 71],
+    [57, 62],
+  ] as const) {
+    test(`straight from ${from} to ${to} ends on ${to}`, () => {
+      const heldEvents: (HeldNote | null)[] = [];
+      const core = createListenerCore(
+        "note",
+        (n) => heldEvents.push(n),
+        () => {},
+        () => {},
+      );
+      core.resume(1000);
+      let t = 1000;
+      const first = makeSource(sineBuffer(noteToFreq(from)));
+      for (let i = 0; i < 40; i++) core.step(first, "note", (t += 16));
+      expect(heldEvents.at(-1)?.midi).toBe(from);
+
+      const second = makeSource(sineBuffer(noteToFreq(to)));
+      for (let i = 0; i < 120; i++) core.step(second, "note", (t += 16));
+      expect(heldEvents.at(-1)?.midi).toBe(to);
+    });
+  }
+});
