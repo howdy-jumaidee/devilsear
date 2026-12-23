@@ -56,100 +56,107 @@ function makeToneSamples(
   return out;
 }
 
+// CI has no ffmpeg and installing it takes minutes. The local check, which is
+// run before every merge, does have it.
+const hasFfmpeg = Bun.which("ffmpeg") !== null;
+
 describe("score script end to end (synthetic audio proves the script works, not a real score)", () => {
-  test("scores synthetic note, chord and silence WAVs, saves baseline and compares", async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "devilsear-score-e2e-"));
-    try {
-      // Synthetic sound proves the script works and is not a score.
-      // 1. Single note A4 (440 Hz)
-      writeWav(
-        path.join(dir, "note_A4_guitar_phone_01.wav"),
-        makeToneSamples([440], 1.4, 0.15, 0.4),
-        SAMPLE_RATE,
-      );
-      // 2. C major triad (C3, E3, G3, C4)
-      writeWav(
-        path.join(dir, "chord_C_guitar_phone_01.wav"),
-        makeToneSamples([130.81, 164.81, 196.0, 261.63], 1.4, 0.15, 0.45),
-        SAMPLE_RATE,
-      );
-      // 3. Silence (none)
-      writeWav(
-        path.join(dir, "none_room_room_phone_01.wav"),
-        new Float32Array(Math.round(1.0 * SAMPLE_RATE)),
-        SAMPLE_RATE,
-      );
-      // 4. Unparsed filename that must be listed, never silently skipped.
-      writeWav(
-        path.join(dir, "badname.wav"),
-        new Float32Array(Math.round(0.2 * SAMPLE_RATE)),
-        SAMPLE_RATE,
-      );
+  test.skipIf(!hasFfmpeg)(
+    "scores synthetic note, chord and silence WAVs, saves baseline and compares",
+    async () => {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), "devilsear-score-e2e-"));
+      try {
+        // Synthetic sound proves the script works and is not a score.
+        // 1. Single note A4 (440 Hz)
+        writeWav(
+          path.join(dir, "note_A4_guitar_phone_01.wav"),
+          makeToneSamples([440], 1.4, 0.15, 0.4),
+          SAMPLE_RATE,
+        );
+        // 2. C major triad (C3, E3, G3, C4)
+        writeWav(
+          path.join(dir, "chord_C_guitar_phone_01.wav"),
+          makeToneSamples([130.81, 164.81, 196.0, 261.63], 1.4, 0.15, 0.45),
+          SAMPLE_RATE,
+        );
+        // 3. Silence (none)
+        writeWav(
+          path.join(dir, "none_room_room_phone_01.wav"),
+          new Float32Array(Math.round(1.0 * SAMPLE_RATE)),
+          SAMPLE_RATE,
+        );
+        // 4. Unparsed filename that must be listed, never silently skipped.
+        writeWav(
+          path.join(dir, "badname.wav"),
+          new Float32Array(Math.round(0.2 * SAMPLE_RATE)),
+          SAMPLE_RATE,
+        );
 
-      const outSave: string[] = [];
-      const errSave: string[] = [];
-      const saveCode = await runCli([dir, "--save", "before", "--json"], {
-        stdout: (s) => outSave.push(s),
-        stderr: (s) => errSave.push(s),
-      });
+        const outSave: string[] = [];
+        const errSave: string[] = [];
+        const saveCode = await runCli([dir, "--save", "before", "--json"], {
+          stdout: (s) => outSave.push(s),
+          stderr: (s) => errSave.push(s),
+        });
 
-      expect(saveCode).toBe(0);
-      expect(errSave).toHaveLength(0);
+        expect(saveCode).toBe(0);
+        expect(errSave).toHaveLength(0);
 
-      const savedPath = path.join(dir, "scores", "before.json");
-      expect(fs.existsSync(savedPath)).toBe(true);
+        const savedPath = path.join(dir, "scores", "before.json");
+        expect(fs.existsSync(savedPath)).toBe(true);
 
-      const report = JSON.parse(outSave.join("\n")) as ScoreReport;
-      expect(report.files).toHaveLength(3);
-      expect(report.unparsed).toHaveLength(1);
-      expect(report.unparsed[0].file).toBe("badname.wav");
+        const report = JSON.parse(outSave.join("\n")) as ScoreReport;
+        expect(report.files).toHaveLength(3);
+        expect(report.unparsed).toHaveLength(1);
+        expect(report.unparsed[0].file).toBe("badname.wav");
 
-      const byFile = new Map(report.files.map((f) => [f.file, f]));
-      expect(byFile.get("note_A4_guitar_phone_01.wav")?.verdict).toBe("right");
-      expect(byFile.get("note_A4_guitar_phone_01.wav")?.medianCents).toBeLessThan(2);
-      expect(byFile.get("chord_C_guitar_phone_01.wav")?.verdict).toBe("right");
-      expect(byFile.get("none_room_room_phone_01.wav")?.verdict).toBe("right");
+        const byFile = new Map(report.files.map((f) => [f.file, f]));
+        expect(byFile.get("note_A4_guitar_phone_01.wav")?.verdict).toBe("right");
+        expect(byFile.get("note_A4_guitar_phone_01.wav")?.medianCents).toBeLessThan(2);
+        expect(byFile.get("chord_C_guitar_phone_01.wav")?.verdict).toBe("right");
+        expect(byFile.get("none_room_room_phone_01.wav")?.verdict).toBe("right");
 
-      // Edit the saved baseline to simulate a verdict change and run --compare.
-      const saved = JSON.parse(fs.readFileSync(savedPath, "utf8")) as ScoreReport;
-      const chordBefore = saved.files.find((f) => f.file === "chord_C_guitar_phone_01.wav")!;
-      chordBefore.verdict = "wrong";
-      chordBefore.shown = "Am";
-      fs.writeFileSync(savedPath, JSON.stringify(saved, null, 2));
+        // Edit the saved baseline to simulate a verdict change and run --compare.
+        const saved = JSON.parse(fs.readFileSync(savedPath, "utf8")) as ScoreReport;
+        const chordBefore = saved.files.find((f) => f.file === "chord_C_guitar_phone_01.wav")!;
+        chordBefore.verdict = "wrong";
+        chordBefore.shown = "Am";
+        fs.writeFileSync(savedPath, JSON.stringify(saved, null, 2));
 
-      const outCmp: string[] = [];
-      const errCmp: string[] = [];
-      const cmpCode = await runCli([dir, "--compare", "before", "--json"], {
-        stdout: (s) => outCmp.push(s),
-        stderr: (s) => errCmp.push(s),
-      });
+        const outCmp: string[] = [];
+        const errCmp: string[] = [];
+        const cmpCode = await runCli([dir, "--compare", "before", "--json"], {
+          stdout: (s) => outCmp.push(s),
+          stderr: (s) => errCmp.push(s),
+        });
 
-      expect(cmpCode).toBe(0);
-      expect(errCmp).toHaveLength(0);
-      const cmpPayload = JSON.parse(outCmp.join("\n")) as ScoreReport & {
-        comparison: ScoreComparison;
-      };
-      expect(cmpPayload.comparison.changes).toHaveLength(1);
-      expect(cmpPayload.comparison.changes[0].file).toBe("chord_C_guitar_phone_01.wav");
-      expect(cmpPayload.comparison.changes[0].beforeVerdict).toBe("wrong");
-      expect(cmpPayload.comparison.changes[0].nowVerdict).toBe("right");
+        expect(cmpCode).toBe(0);
+        expect(errCmp).toHaveLength(0);
+        const cmpPayload = JSON.parse(outCmp.join("\n")) as ScoreReport & {
+          comparison: ScoreComparison;
+        };
+        expect(cmpPayload.comparison.changes).toHaveLength(1);
+        expect(cmpPayload.comparison.changes[0].file).toBe("chord_C_guitar_phone_01.wav");
+        expect(cmpPayload.comparison.changes[0].beforeVerdict).toBe("wrong");
+        expect(cmpPayload.comparison.changes[0].nowVerdict).toBe("right");
 
-      // Also verify human readable text output runs cleanly with --compare.
-      const outText: string[] = [];
-      const textCode = await runCli([dir, "--compare", "before"], {
-        stdout: (s) => outText.push(s),
-        stderr: () => {},
-      });
-      expect(textCode).toBe(0);
-      const rendered = outText.join("\n");
-      expect(rendered).toContain("note_A4_guitar_phone_01.wav");
-      expect(rendered).toContain('Comparison against "before"');
-      expect(rendered).toContain("Unparsed files");
-      expect(rendered).toContain("badname.wav");
-    } finally {
-      fs.rmSync(dir, { recursive: true, force: true });
-    }
-  });
+        // Also verify human readable text output runs cleanly with --compare.
+        const outText: string[] = [];
+        const textCode = await runCli([dir, "--compare", "before"], {
+          stdout: (s) => outText.push(s),
+          stderr: () => {},
+        });
+        expect(textCode).toBe(0);
+        const rendered = outText.join("\n");
+        expect(rendered).toContain("note_A4_guitar_phone_01.wav");
+        expect(rendered).toContain('Comparison against "before"');
+        expect(rendered).toContain("Unparsed files");
+        expect(rendered).toContain("badname.wav");
+      } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
+    },
+  );
 
   test("returns exit code 1 with guidance on empty folder or bad usage", async () => {
     const emptyDir = fs.mkdtempSync(path.join(os.tmpdir(), "devilsear-score-empty-"));
