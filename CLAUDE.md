@@ -27,7 +27,7 @@ Local Bun is 1.3.14, older than the one that wrote `bun.lock`. `bun install` rew
 ## Loop for every task
 
 1. Start from a clean working tree on a task branch. Ask Dee about uncommitted changes that you did not make.
-2. Hand over one brief. One agent at a time in this folder.
+2. Hand over one brief. One agent per working tree. Tasks that touch different files run in parallel, each on its own branch from the integration branch, in its own worktree under `../devilsear-wt/<task>`. Link `node_modules` from the main folder instead of running `bun install` there. Opus merges each branch back into the integration branch after review, one at a time, and runs the checks after every merge.
 3. Read the whole diff. Agents must not commit or push.
 4. Run `bun run check` (lint, types, tests, build). Open the app for any visual change.
 5. If it fails, send the failure back once. If it fails again, move the task from Mistral to Neon, or fix it yourself.
