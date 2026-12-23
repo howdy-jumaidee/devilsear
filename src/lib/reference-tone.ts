@@ -25,7 +25,7 @@ export function referenceFrequency(midi: number): number {
 }
 
 // How long a tap can reach the mic. The tone rings for 1.8 s, but after 1.2 s
-// it is about 45 dB down, far under the engine's volume gate. A longer wait
+// it is about 44 dB down, far under the engine's volume gate. A longer wait
 // would only keep the player from their own string.
 export const AUDIBLE_MS = 1_200;
 
