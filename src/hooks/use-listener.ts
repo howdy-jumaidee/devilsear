@@ -10,6 +10,7 @@ import {
 import { classifyMicError, type MicError } from "../lib/mic-errors";
 import type { Mode } from "../lib/presets";
 import { isReferenceToneAudible } from "../lib/reference-tone";
+import { keepScreenAwake } from "../lib/screen-awake";
 
 export type PitchStore = {
   get: () => number;
@@ -71,6 +72,13 @@ export function useListener(mode: Mode) {
   useEffect(() => {
     core.syncMode(mode, running);
   }, [core, mode, running]);
+
+  // While the mic is on, the screen stays on. paused does not matter: the mic
+  // still listens while the tuner rests.
+  useEffect(() => {
+    if (!running) return;
+    return keepScreenAwake();
+  }, [running]);
 
   // Main animation loop (with idle auto-pause)
   useEffect(() => {
