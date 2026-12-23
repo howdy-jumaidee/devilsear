@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Devil's Ear, design direction</title>
+<style>
+@font-face{font-family:Geist;src:url(https://cdn.jsdelivr.net/npm/@fontsource-variable/geist@5/files/geist-latin-wght-normal.woff2) format("woff2");font-weight:100 900}
+@font-face{font-family:"Geist Mono";src:url(https://cdn.jsdelivr.net/npm/@fontsource-variable/geist-mono@5/files/geist-mono-latin-wght-normal.woff2) format("woff2");font-weight:100 900}
+:root{
+  --ink:#111113;--quiet:#636369;--soft:#8b8b91;--red:#da4143;--red-text:#b92f32;
+  --bg-top:#c9cacd;--bg-mid:#e9eaec;--bg-low:#f4f4f5;
+  --glass:rgba(255,255,255,.52);--edge:rgba(255,255,255,.85);--hair:rgba(17,17,19,.08);
+  --shadow:0 1px 2px rgba(17,17,19,.04),0 18px 40px rgba(17,17,19,.07);
+  --ease:cubic-bezier(.2,0,0,1);
+}
+*{box-sizing:border-box;margin:0}
+body{font-family:Geist,-apple-system,system-ui,sans-serif;color:var(--ink);background:#fff;padding:56px 40px 96px;-webkit-font-smoothing:antialiased}
+.page{max-width:1340px;margin:auto}
+.page>h1{font-weight:400;font-size:34px;letter-spacing:-.025em;line-height:1.15}
+.page>h1 span{color:var(--soft);display:block}
+.page>h2{font-weight:500;font-size:15px;margin:64px 0 20px}
+.row{display:flex;gap:28px;flex-wrap:wrap}
+figure{flex:none}figcaption{font-size:13px;color:var(--quiet);margin-top:14px}
+.phone{width:310px;height:660px;border-radius:44px;overflow:hidden;box-shadow:0 0 0 7px #17171a,0 24px 60px rgba(17,17,19,.18);margin:7px}
+.desk{width:100%;max-width:1180px;height:680px;border-radius:16px;overflow:hidden;box-shadow:0 0 0 1px rgba(17,17,19,.1),0 24px 60px rgba(17,17,19,.12)}
+.live{display:flex;gap:56px;align-items:center;flex-wrap:wrap}
+.live label{display:block;font-size:14px;color:var(--quiet);max-width:300px;line-height:1.5}
+.live input{width:300px;margin:18px 0;accent-color:var(--ink)}
+
+/* The app. One markup, phone and browser. */
+.app{container:app/size;width:100%;height:100%;position:relative;isolation:isolate;background:linear-gradient(180deg,var(--bg-top),var(--bg-mid) 38%,var(--bg-low))}
+.app::before{content:"";position:absolute;inset:0;z-index:-1;opacity:0;transition:opacity .25s var(--ease);background:linear-gradient(180deg,#e3c9c9,#f1e4e3 42%,#f7f3f3)}
+.app.on::before{opacity:1}
+.in{position:absolute;inset:0;display:grid;padding:26px 20px 20px;grid-template:auto auto 1fr auto auto/100%;grid-template-areas:"top" "say" "note" "card" "bar"}
+.top{grid-area:top;display:flex;justify-content:space-between;align-items:center;font-size:14px}
+.pick{display:flex;align-items:center;gap:9px;font:inherit;background:none;border:0;color:inherit;padding:4px 0}
+.pick i{width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;font:500 11px/26px Geist;text-align:center}
+.pick b{font-weight:400}.chev{width:6px;height:6px;border:solid var(--quiet);border-width:1.4px 1.4px 0 0;transform:rotate(45deg)}
+.ears{font-size:12px;color:var(--quiet);display:none}
+.say{grid-area:say;margin-top:34px;font-weight:350;font-size:31px;line-height:1.14;letter-spacing:-.03em}
+.say span{display:block;color:#6a6a70}
+.on .say span{color:#8d5f5f}
+.note{grid-area:note;align-self:center;justify-self:center;display:flex;align-items:baseline;font-weight:350;letter-spacing:-.06em;line-height:.9;font-size:var(--fs,210px);transition:color .2s var(--ease);white-space:nowrap}
+.note sub{font:400 .15em/1 Geist;letter-spacing:0;color:var(--quiet);margin-left:.3em;vertical-align:baseline}
+.on .note{color:var(--red)}.idle .note{color:rgba(17,17,19,.13)}
+.wait{width:120px;fill:rgba(17,17,19,.16)}
+.card{background:var(--glass);border-radius:26px;box-shadow:inset 0 0 0 1px var(--edge),var(--shadow);backdrop-filter:blur(24px) saturate(1.3);-webkit-backdrop-filter:blur(24px) saturate(1.3)}
+.cards{grid-area:card;display:flex;gap:10px;margin:-14px -20px -44px;padding:14px 20px 44px;overflow:hidden}
+.cards .card{flex:none;width:100%}.two .card{width:calc(100% - 44px)}
+.meter{padding:22px 22px 18px}
+.nums{display:flex;justify-content:space-between;font:400 13px "Geist Mono",monospace;color:var(--quiet)}
+.nums b{font-weight:500;color:var(--ink)}.on .nums b{color:var(--red-text)}
+.rail{position:relative;height:44px;margin:8px 0 6px}
+.rail::before{content:"";position:absolute;left:0;right:0;top:21px;height:2px;border-radius:2px;background:rgba(17,17,19,.14)}
+.rail::after{content:"";position:absolute;left:50%;top:9px;width:2px;height:26px;margin-left:-1px;border-radius:2px;background:rgba(17,17,19,.5)}
+.dot{position:absolute;z-index:1;top:8px;width:28px;height:28px;margin-left:-14px;border-radius:50%;background:var(--ink);box-shadow:0 4px 12px rgba(17,17,19,.25);transition:left .16s var(--ease),background .2s,opacity .2s}
+.on .dot{background:var(--red);box-shadow:0 4px 14px rgba(218,65,67,.4)}.idle .dot{opacity:0}
+.keys{display:flex;justify-content:space-between;padding-top:14px;border-top:1px solid var(--hair)}
+.keys span{width:32px;height:32px;border-radius:50%;font-size:14px;line-height:32px;text-align:center;color:var(--quiet)}
+.keys .hit{background:#fff;color:var(--ink);font-weight:500;box-shadow:0 1px 3px rgba(17,17,19,.14)}.on .keys .hit{background:var(--red);color:#fff}
+.list{padding:18px 20px}
+.list h3{font-weight:500;font-size:15px;letter-spacing:-.01em}.list p{font-size:13px;color:var(--quiet);margin:2px 0 14px}
+.list div{display:flex;align-items:center;gap:13px;padding:5px 0;font-size:14px}
+.list i{font:500 13px/34px Geist;width:34px;height:34px;border-radius:50%;text-align:center;background:linear-gradient(#fff,#ededef);box-shadow:0 1px 3px rgba(17,17,19,.12)}
+.list div:first-of-type i{background:linear-gradient(#3a3a3e,#111113);color:#fff}
+.list em{font-style:normal;color:var(--quiet);margin-left:auto;font-size:13px}
+.bar{position:relative;grid-area:bar;display:flex;gap:10px;margin-top:14px;justify-content:center}
+.tabs{flex:1;max-width:330px;display:flex;padding:5px;border-radius:99px}
+.tabs span{flex:1;text-align:center;font-size:14px;line-height:40px;border-radius:99px;color:var(--quiet)}
+.tabs .at{background:#fff;color:var(--ink);font-weight:500;box-shadow:0 1px 4px rgba(17,17,19,.12)}
+.mic{width:50px;height:50px;border-radius:50%;border:0;background:var(--ink);display:grid;place-items:center;flex:none}
+@container app (min-width:760px){
+  .in{padding:34px 44px 34px;grid-template:auto 1fr auto auto/minmax(340px,400px) 1fr;grid-template-areas:"top top" "say note" "card note" "bar bar";column-gap:40px}
+  .ears{display:block}
+  .say{font-size:46px;margin-top:60px}
+  .note{font-size:var(--fd,400px)}
+  .cards{margin:0;padding:0;overflow:visible}.two .card{width:100%}.two .card+.card{display:none}
+  .bar{margin-top:30px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<div class="page">
+<h1>Devil's Ear <span>One direction, phone and browser</span></h1>
+<h2>Try it</h2>
+<div class="live"><figure><div class="phone" id="live"></div></figure><div><label for="s">Drag to tune the A string. Red appears only when it is in tune.</label><input id="s" type="range" min="-50" max="50" value="-22" /><label id="v" style="font-family:Geist Mono"></label></div></div>
+<h2>Tuner on the phone</h2><div class="row" id="tuner"></div>
+<h2>Note and chord on the phone</h2><div class="row" id="other"></div>
+<h2>In the browser</h2><div id="desk" style="display:grid;gap:36px"></div>
+</div>
+<script>
+const mic='<button class="mic" aria-label="Stop listening"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"><rect x="6.2" y="1.5" width="5.6" height="9" rx="2.8"/><path d="M3.2 8.6a5.8 5.8 0 0 0 11.6 0M9 14.4v2.1"/></svg></button>';
+const shell=(o)=>`<div class="app ${o.cls||''}"><div class="in" style="--fs:${o.fs||'210px'};--fd:${o.fd||'400px'}">
+<div class="top"><button class="pick"><i>D</i><b>${o.pick}</b><span class="chev"></span></button><span class="ears">Stays on your device</span></div>
+<div class="say">${o.say}<span>${o.sub}</span></div>
+<div class="note">${o.note}${o.oct?`<sub>${o.oct}</sub>`:''}</div>
+<div class="cards ${o.two?'two':''}">${o.card}</div>
+<div class="bar"><div class="tabs card">${['Tuner','Note','Chord'].map(t=>`<span class="${t===o.tab?'at':''}">${t}</span>`).join('')}</div>${mic}</div></div></div>`;
+function tuner(c){
+  const idle=c===null,on=!idle&&Math.abs(c)<=3,a=Math.abs(c),hz=idle?'':(110*2**(c/1200)).toFixed(1);
+  const say=idle?'Ready':on?'In tune':(a>15?(c<0?'Flat':'Sharp'):(c<0?'A little flat':'A little sharp'));
+  const sub=idle?'Play a string':on?'Leave it there':c<0?'Tune up':'Tune down';
+  return shell({tab:'Tuner',cls:idle?'idle':on?'on':'',pick:'Standard tuning',say,sub,note:idle?'<svg class="wait" viewBox="0 0 120 40" aria-hidden="true"><circle cx="20" cy="20" r="7"/><circle cx="60" cy="20" r="7"/><circle cx="100" cy="20" r="7"/></svg>':'A',oct:idle?'':'2',
+   card:`<div class="card meter"><div class="nums"><b>${idle?'':(c>0?'+':c<0?'\u2212':'')+a+' cents'}</b><span>${hz?hz+' Hz':'&nbsp;'}</span></div><div class="rail"><div class="dot" style="left:${idle?50:50+c*.9}%"></div></div><div class="keys">${['E','A','D','G','B','E'].map((k,i)=>`<span class="${!idle&&i===1?'hit':''}">${k}</span>`).join('')}</div></div>`});
+}
+const list=(h,p,r)=>`<div class="card list"><h3>${h}</h3><p>${p}</p>${r.map(([n,t])=>`<div><i>${n}</i>${t}</div>`).join('')}</div>`;
+const chord={
+ c6:()=>shell({tab:'Chord',pick:'Guitar and piano',say:'C sixth',sub:'or A minor seventh',note:'C6',fs:'124px',fd:'330px',two:1,card:list('C6','C is the root',[['C','Root'],['E','Major third'],['G','Fifth'],['A','Sixth']])+list('Am7','Same notes, A is the root',[['A','Root'],['C','Minor third'],['E','Fifth'],['G','Minor seventh']])}),
+ long:()=>shell({tab:'Chord',pick:'Guitar and piano',say:'F sharp half diminished',sub:'with A in the bass',note:'F♯m7♭5/A',fs:'56px',fd:'118px',card:list('F♯m7♭5/A','F♯ is the root',[['F♯','Root'],['A','Minor third, in the bass'],['C','Flat fifth'],['E','Minor seventh']])}),
+ unsure:()=>shell({tab:'Chord',cls:'idle',pick:'Guitar and piano',say:'Not sure',sub:'Play it once more',note:'?',card:list('Notes I heard','Not enough to name a chord',[['D','Clear'],['A','Faint']])})
+};
+const note=()=>shell({tab:'Note',pick:'Any instrument',say:'E flat',sub:'also D sharp',note:'E♭',oct:'5',card:`<div class="card meter"><div class="nums"><b>622.3 Hz</b><span>held</span></div><div class="keys" style="margin-top:16px">${['C5','G4','A4','E♭5'].map((k,i)=>`<span style="width:auto;padding:0 13px;border-radius:99px" class="${i===3?'hit':''}">${k}</span>`).join('')}</div></div>`});
+const fig=(h,t)=>`<figure><div class="phone">${h}</div><figcaption>${t}</figcaption></figure>`;
+document.querySelector('#tuner').innerHTML=fig(tuner(null),'Waiting')+fig(tuner(-22),'Off pitch')+fig(tuner(1),'In tune');
+document.querySelector('#other').innerHTML=fig(note(),'Note, with the last ones you played')+fig(chord.c6(),'Two names for the same notes')+fig(chord.long(),'A long name')+fig(chord.unsure(),'When it is not sure');
+document.querySelector('#desk').innerHTML=[tuner(-22),tuner(0),chord.c6()].map(h=>`<div class="desk">${h}</div>`).join('');
+const s=document.querySelector('#s'),L=document.querySelector('#live');L.innerHTML=tuner(+s.value);
+function draw(){const n=document.createElement('div');n.innerHTML=tuner(+s.value);const A=L.firstChild,B=n.firstChild;A.className=B.className;
+ for(const q of ['.say','.nums','.keys'])A.querySelector(q).innerHTML=B.querySelector(q).innerHTML;A.querySelector('.dot').style.left=B.querySelector('.dot').style.left;document.querySelector('#v').textContent=s.value+' cents'}
+s.oninput=draw;draw();
+</script>
+</html>

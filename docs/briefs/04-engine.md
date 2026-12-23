@@ -1,6 +1,6 @@
 # 04 Engine (parked)
 
-Do not start until Dee says go. Dee reports wrong single notes and wrong chords, chords most of all.
+Do not start until Dee says go. Dee reports wrong single notes and wrong chords, chords most of all. The scope is all common chords, along the whole neck and on piano. See the PRD.
 
 ## Known so far
 

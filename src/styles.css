@@ -2,16 +2,6 @@
 @source "../src";
 @import "tw-animate-css";
 
-/* The font file is not in git: its licence is not confirmed. See docs/BACKLOG.md, DE-03.
-   Without the file, headings fall back to Oswald. */
-@font-face {
-  font-family: "Bad Gringo";
-  src: url("/fonts/BadGringo.otf") format("opentype");
-  font-weight: 400 900;
-  font-style: normal;
-  font-display: swap;
-}
-
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
@@ -55,7 +45,7 @@
   --color-muted-ink: var(--brand-muted);
   --color-amber-hot: var(--brand-amber);
 
-  --font-display: "Bad Gringo", "Oswald", "Impact", "Haettenschweiler", "Arial Narrow Bold", sans-serif;
+  --font-display: "Oswald", "Impact", "Haettenschweiler", "Arial Narrow Bold", sans-serif;
   --font-serif: "Barlow", system-ui, sans-serif;
   --font-mono-vintage: "Barlow", system-ui, sans-serif;
 }

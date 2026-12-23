@@ -7,9 +7,8 @@ Last updated 23 Dec 2026.
 ## Waiting on Dee
 
 - [ ] Disconnect GitHub inside the Lovable project, then merge the pull request (DE-01)
-- [ ] Import the repo in Vercel and pick a domain (DE-02)
-- [ ] Bad Gringo: do you have the commercial licence? (DE-03)
-- [ ] Read the PRD. Say yes or change the lines marked (assumption)
+- [ ] Try the live site on your phone with a real guitar (DE-02)
+- [ ] Say yes to the target numbers in the PRD, or change them
 
 ## Now: 1. Free from Lovable
 
@@ -23,12 +22,17 @@ Dee and Opus settle one screen in three states. Then tokens, then the build. Don
 
 Parked until Dee says go. Real recordings, then a score, then fixes, chords first. Done when the targets in the PRD are met.
 
-## Later: 4. Ready for the band's audience
+## Later: 4. Ready for everyone learning by ear
 
 Install on the home screen, works offline, more tunings, link from the band site.
 
+## After the new look: 5. Open source
+
+MIT licence, a new README and a clear way to help, above all with the sound engine. Starts when the UI is done. It can run before phase 3, but the scoring script and test sounds (DE-20, DE-21) come before we invite people to change the engine. Without them nobody can show that a change made it better.
+
 ## Done
 
+- [x] 23 Dec 2026: Bad Gringo is gone. Open Google fonts only, Dee decided
 - [x] 23 Dec 2026: build, error reporting and share image no longer depend on Lovable
 - [x] 23 Dec 2026: README, PRD, roadmap, backlog, agent rules, automatic checks on every pull request
 - [x] 11 Aug 2026: low E no longer drops out (clarity gate 0.9 to 0.7)

@@ -46,4 +46,4 @@ First run: confirm the Neon name with `agy models`, and that `active_model` in `
 - `docs/BACKLOG.md`: every task with an ID. Put the ID in the commit message. Move finished tasks to Done in the same commit.
 - `docs/briefs/`: one file per task handed to an agent.
 
-The Bad Gringo font file must not be committed. The repo is public and the licence is not confirmed (DE-03).
+Fonts: open licence only (OFL), from Google Fonts. Never commit any other font. The repo is public.
