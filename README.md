@@ -24,6 +24,12 @@ There are three modes, chosen with the switch at the bottom. The round black but
 - **Note.** Play one note. The app shows its name, octave and frequency, and keeps the last four notes you played below. Use it to find the note of a melody, a bass line or a single key on a piano.
 - **Chord.** Strum a chord. When the app is sure, it shows the name and each note of the chord. When it is not sure, it says so instead of guessing.
 
+Tap a string below the meter to hear how it should sound. The tuner stops listening for about a second meanwhile, so it doesn't mistake its own tone for your guitar.
+
+### On your phone, without a signal
+
+Add the app to your home screen: Share, then Add to Home Screen on an iPhone, or Install app in the Chrome menu on Android. Open it once with a connection. After that it also starts without one, in a rehearsal room or a basement.
+
 The microphone only works on `localhost` or over https. Your browser asks for permission the first time.
 
 ## How it works
@@ -32,6 +38,8 @@ The microphone only works on `localhost` or over https. Your browser asks for pe
 - **Chords.** The app measures the energy of each of the twelve notes (a chroma) and matches it against chord shapes. It knows major, minor and dominant seventh chords for now. A confidence score decides whether a name is shown.
 - **Held notes.** The note screen waits about 100 ms before it accepts a note, so a passing wobble does not count. A short slide between two notes follows the note being held, not the one it passed.
 - **Screen.** The meter and the note are updated straight from the sound, without redrawing the whole page for every frame, so the needle stays smooth on a phone.
+
+- **Offline.** A small service worker (`public/sw.js`) saves the page and every file it needs. With a connection you always get the newest version.
 
 The sound engine lives in `src/lib/audio-engine.ts`. The listener that connects it to the screen is in `src/hooks/use-listener.ts`.
 

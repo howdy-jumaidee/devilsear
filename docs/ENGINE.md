@@ -33,6 +33,8 @@ That peak height (`y2`, clamped `0` to `1`) is `clarity`. `use-listener.ts` requ
 
 In tuner mode, `step` (`src/hooks/use-listener.ts`) smooths pitch with `smoothing = 0.5` before emitting to `pitchStore`.
 
+While the app plays its own reference tone, `step` skips detection and emits no pitch in every mode (`isReferenceToneAudible`, `src/lib/reference-tone.ts`, `AUDIBLE_MS = 1_200`). A tap on a string would otherwise read as in tune.
+
 `createTunerTracker` (`src/hooks/use-tuner-reading.ts`) picks `targetMidi` from `PRESETS` (`src/lib/presets.ts`: Standard tuning, Drop D, Open G, Chromatic). Chromatic (`preset.id === "chroma"` or empty `preset.strings`) uses the detected `midi`.
 
 For string presets, it compares `detected.midi + detected.cents/100` against `preset.strings` for the nearest string. Once stored in `lock`, it stays locked until another string is over `1.5` semitones closer (`lockedDist - nearestDist > 1.5`, `createTunerTracker`), stopping jumps while winding a far off string. Switching presets (`setPreset`) drops `lock` and `history`.

@@ -22,7 +22,7 @@ Parked until Dee says go. Real recordings, then a score, then fixes, chords firs
 
 ## Later: 4. Ready for everyone learning by ear
 
-Install on the home screen, works offline, more tunings, link from the band site.
+Install on the home screen and work offline (done). Left: more tunings, link from the band site.
 
 ## After the new look: 5. Open source
 
