@@ -34,12 +34,15 @@ export type ChordWords = {
   tones: ChordTone[];
 };
 
-const SHARP_WORDS: Record<string, { display: string; spoken: string; flat: string }> = {
-  "C#": { display: "C♯", spoken: "C sharp", flat: "D flat" },
-  "D#": { display: "D♯", spoken: "D sharp", flat: "E flat" },
-  "F#": { display: "F♯", spoken: "F sharp", flat: "G flat" },
-  "G#": { display: "G♯", spoken: "G sharp", flat: "A flat" },
-  "A#": { display: "A♯", spoken: "A sharp", flat: "B flat" },
+const SHARP_WORDS: Record<
+  string,
+  { display: string; spoken: string; flatDisplay: string; flatSpoken: string }
+> = {
+  "C#": { display: "C♯", spoken: "C sharp", flatDisplay: "D♭", flatSpoken: "D flat" },
+  "D#": { display: "D♯", spoken: "D sharp", flatDisplay: "E♭", flatSpoken: "E flat" },
+  "F#": { display: "F♯", spoken: "F sharp", flatDisplay: "G♭", flatSpoken: "G flat" },
+  "G#": { display: "G♯", spoken: "G sharp", flatDisplay: "A♭", flatSpoken: "A flat" },
+  "A#": { display: "A♯", spoken: "A sharp", flatDisplay: "B♭", flatSpoken: "B flat" },
 };
 
 /** Engine name to display name: the hash becomes a real sharp sign. */
@@ -50,11 +53,23 @@ function displayName(name: string): string {
 /**
  * The display, spoken and other name of an engine note name. Naturals have
  * no other name. Returns null for anything the engine would not say.
+ *
+ * With flats, an engine sharp is named as its flat instead: the flat becomes
+ * the main name on screen and in speech, and the sharp moves to the other
+ * name. Tunings that are thought of in flats (Half step down) pass true.
+ * Naturals do not change either way.
  */
-export function noteWords(name: string): NoteWords | null {
+export function noteWords(name: string, flats = false): NoteWords | null {
   const sharp = SHARP_WORDS[name];
   if (sharp) {
-    return { display: sharp.display, spoken: sharp.spoken, other: `also ${sharp.flat}` };
+    if (flats) {
+      return {
+        display: sharp.flatDisplay,
+        spoken: sharp.flatSpoken,
+        other: `also ${sharp.spoken}`,
+      };
+    }
+    return { display: sharp.display, spoken: sharp.spoken, other: `also ${sharp.flatSpoken}` };
   }
   if (NOTE_NAMES.includes(name)) {
     return { display: name, spoken: name, other: null };

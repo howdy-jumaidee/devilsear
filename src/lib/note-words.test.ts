@@ -37,6 +37,30 @@ describe("noteWords", () => {
     }
   });
 
+  test("with flats, an engine sharp is named as its flat", () => {
+    expect(noteWords("C#", true)).toEqual({
+      display: "D♭",
+      spoken: "D flat",
+      other: "also C sharp",
+    });
+    expect(noteWords("D#", true)).toEqual({
+      display: "E♭",
+      spoken: "E flat",
+      other: "also D sharp",
+    });
+    expect(noteWords("A#", true)).toEqual({
+      display: "B♭",
+      spoken: "B flat",
+      other: "also A sharp",
+    });
+  });
+
+  test("with flats, naturals do not change", () => {
+    for (const name of ["C", "D", "E", "F", "G", "A", "B"]) {
+      expect(noteWords(name, true)).toEqual({ display: name, spoken: name, other: null });
+    }
+  });
+
   test("anything the engine would not say returns null", () => {
     expect(noteWords("H")).toBeNull();
     expect(noteWords("Db")).toBeNull();

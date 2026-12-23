@@ -7,6 +7,7 @@ import {
   computeChroma,
   freqToNote,
 } from "../lib/audio-engine";
+import { A4_DEFAULT, toA440 } from "../lib/concert-pitch";
 import { classifyMicError, type MicError } from "../lib/mic-errors";
 import type { Mode } from "../lib/presets";
 import { isReferenceToneAudible } from "../lib/reference-tone";
@@ -24,7 +25,7 @@ export type AudioSource = Pick<
   "getTimeDomain" | "getFrequencyData" | "sampleRate" | "fftSize"
 >;
 
-export function useListener(mode: Mode) {
+export function useListener(mode: Mode, a4: number = A4_DEFAULT) {
   const [running, setRunning] = useState(false);
   const [paused, setPaused] = useState(false);
   const [error, setError] = useState<MicError | null>(null);
@@ -98,14 +99,17 @@ export function useListener(mode: Mode) {
     const loop = () => {
       const engine = engineRef.current;
       const now = performance.now();
-      if (!engine || !core.step(engine, mode, now, isReferenceToneAudible(now))) return;
+      if (!engine || !core.step(engine, mode, now, isReferenceToneAudible(now), a4)) return;
       rafRef.current = requestAnimationFrame(loop);
     };
     rafRef.current = requestAnimationFrame(loop);
     return () => {
       if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
     };
-  }, [core, running, mode, paused]);
+    // a4 is in the deps so a change reaches step on the next frame. Only the
+    // animation loop restarts here; the engine in engineRef is not recreated,
+    // so the microphone keeps running.
+  }, [core, running, mode, paused, a4]);
 
   useEffect(() => () => engineRef.current?.stop(), []);
 
@@ -178,7 +182,13 @@ export function createListenerCore(
     return true;
   };
 
-  const step = (engine: AudioSource, mode: Mode, now: number, ownTone = false): boolean => {
+  const step = (
+    engine: AudioSource,
+    mode: Mode,
+    now: number,
+    ownTone = false,
+    a4: number = A4_DEFAULT,
+  ): boolean => {
     // The mic hears the app's own reference tone, which always reads as in
     // tune. Show nothing until it has faded (DE-66).
     if (ownTone) {
@@ -200,7 +210,11 @@ export function createListenerCore(
           emitPitch(next);
 
           if (mode === "note") {
-            const { midi } = freqToNote(next);
+            // The engine names notes in A440. Scale the real frequency to
+            // A440 before naming it, so a real 442 Hz at concert pitch 442
+            // is named A. The held frequency stays the real one, for the Hz
+            // on screen.
+            const { midi } = freqToNote(toA440(next, a4));
             const withinTolerance =
               hold.startTs > 0 &&
               hold.freq > 0 &&
@@ -210,7 +224,7 @@ export function createListenerCore(
               // The name follows the held frequency. A hold that starts mid
               // glide between two notes would otherwise keep the semitone it
               // passed first (DE-28 lead).
-              hold.midi = freqToNote(hold.freq).midi;
+              hold.midi = freqToNote(toA440(hold.freq, a4)).midi;
             } else hold = { midi, freq: next, startTs: now };
 
             const heldChanged =
@@ -233,7 +247,13 @@ export function createListenerCore(
       const rms = timeBuf ? bufferRms(timeBuf) : 0;
       if (spec && rms > 0.015) {
         sawSignal = true;
-        const chroma = computeChroma(spec, engine.sampleRate, engine.fftSize);
+        // computeChroma works out each bin's frequency as
+        // k * sampleRate / fftSize and names it in A440. Passing
+        // sampleRate * 440 / a4 scales every bin's frequency by 440 / a4,
+        // so a chord played at a different concert pitch still lands on the
+        // right pitch classes. The engine and its own sample rate are
+        // untouched.
+        const chroma = computeChroma(spec, (engine.sampleRate * A4_DEFAULT) / a4, engine.fftSize);
         for (let i = 0; i < 12; i++) chromaSmoothed[i] = chromaSmoothed[i] * 0.7 + chroma[i] * 0.3;
         const guess = bestChord(chromaSmoothed);
         if (guess) setChordState(guess);

@@ -5,6 +5,7 @@ import { bandFor, createTunerTracker, type TunerCoarse, type TunerFine } from ".
 
 const standard = PRESETS.find((p) => p.id === "standard")!;
 const dropD = PRESETS.find((p) => p.id === "dropd")!;
+const dadgad = PRESETS.find((p) => p.id === "dadgad")!;
 const chroma = PRESETS.find((p) => p.id === "chroma")!;
 
 function freqAtCents(midi: number, cents: number): number {
@@ -141,5 +142,130 @@ describe("createTunerTracker", () => {
       targetMidi: 69,
       band: "in",
     });
+  });
+
+  test("DADGAD: an A string 30 cents flat reads as A3 and flat, not the locked G", () => {
+    const coarseEvents: TunerCoarse[] = [];
+    const tracker = createTunerTracker(dadgad, (next) => coarseEvents.push(next));
+
+    // Lock on G3 (midi 55).
+    tracker.update(noteToFreq(55));
+    expect(coarseEvents.at(-1)?.targetMidi).toBe(55);
+
+    // A3 (midi 57) 30 cents flat. G and A are two semitones apart in DADGAD,
+    // so the margin is one semitone and the reading switches to A. With the
+    // old flat 1.5 semitone margin it would have stayed on G, sharp.
+    const a3Flat = freqAtCents(57, -30);
+    for (let i = 0; i < 5; i++) tracker.update(a3Flat);
+
+    expect(coarseEvents.at(-1)).toEqual({
+      state: "off",
+      name: "A",
+      octave: 3,
+      targetMidi: 57,
+      band: "flat",
+    });
+    expect(tracker.fineStore.get().cents).toBe(-30);
+  });
+
+  test("DADGAD: the G string stays G when it is 40 cents sharp", () => {
+    const coarseEvents: TunerCoarse[] = [];
+    const tracker = createTunerTracker(dadgad, (next) => coarseEvents.push(next));
+
+    tracker.update(noteToFreq(55));
+    expect(coarseEvents.at(-1)?.targetMidi).toBe(55);
+
+    const g3Sharp = freqAtCents(55, 40);
+    for (let i = 0; i < 5; i++) tracker.update(g3Sharp);
+
+    expect(coarseEvents.at(-1)).toEqual({
+      state: "off",
+      name: "G",
+      octave: 3,
+      targetMidi: 55,
+      band: "sharp",
+    });
+    expect(tracker.fineStore.get().cents).toBe(40);
+  });
+
+  test("at concert pitch 442, a real 442 Hz reads A4 in tune and 440 Hz reads about 8 cents flat", () => {
+    const coarseEvents: TunerCoarse[] = [];
+    const tracker = createTunerTracker(chroma, (next) => coarseEvents.push(next), 442);
+
+    for (let i = 0; i < 3; i++) tracker.update(442);
+    expect(coarseEvents.at(-1)).toEqual({
+      state: "in",
+      name: "A",
+      octave: 4,
+      targetMidi: 69,
+      band: "in",
+    });
+    expect(tracker.fineStore.get().cents).toBe(0);
+    // The Hz on screen stays the real frequency.
+    expect(tracker.fineStore.get().hz).toBe(442);
+
+    const flatEvents: TunerCoarse[] = [];
+    const flatTracker = createTunerTracker(chroma, (next) => flatEvents.push(next), 442);
+    for (let i = 0; i < 3; i++) flatTracker.update(440);
+    expect(flatEvents.at(-1)).toEqual({
+      state: "off",
+      name: "A",
+      octave: 4,
+      targetMidi: 69,
+      band: "little-flat",
+    });
+    expect(flatTracker.fineStore.get().cents).toBe(-8);
+    expect(flatTracker.fineStore.get().hz).toBe(440);
+  });
+
+  test("changing A4 keeps the string lock", () => {
+    const coarseEvents: TunerCoarse[] = [];
+    const tracker = createTunerTracker(dadgad, (next) => coarseEvents.push(next));
+
+    // Lock on G3 (55).
+    tracker.update(noteToFreq(55));
+    expect(coarseEvents.at(-1)?.targetMidi).toBe(55);
+
+    expect(tracker.setA4(442)).toBe(true);
+    expect(tracker.setA4(442)).toBe(false);
+
+    // A3 80 cents flat at concert 442 sits closer to A (57) than to the
+    // locked G (55), but within the one semitone margin, so the lock holds
+    // and the reading stays G. The real frequency is scaled for 442.
+    tracker.update(freqAtCents(57, -80) * (442 / 440));
+    expect(coarseEvents.at(-1)?.targetMidi).toBe(55);
+    expect(coarseEvents.at(-1)?.name).toBe("G");
+  });
+
+  test("changing A4 clears the median history", () => {
+    const tracker = createTunerTracker(standard, () => {});
+
+    // Lock on A2 (45) and fill the history with a sharp reading.
+    for (let i = 0; i < 3; i++) tracker.update(freqAtCents(45, 30));
+    expect(tracker.fineStore.get().cents).toBe(30);
+
+    expect(tracker.setA4(442)).toBe(true);
+
+    // One clean frame on the locked string at concert 442. If the old sharp
+    // frames were still in the median, this would read +30, not 0.
+    tracker.update(noteToFreq(45) * (442 / 440));
+    expect(tracker.fineStore.get().cents).toBe(0);
+  });
+
+  test("setA4 clamps to the allowed range", () => {
+    const coarseEvents: TunerCoarse[] = [];
+    const tracker = createTunerTracker(chroma, (next) => coarseEvents.push(next));
+
+    // 500 is clamped to 450, so a real 450 Hz reads A4 in tune.
+    expect(tracker.setA4(500)).toBe(true);
+    for (let i = 0; i < 3; i++) tracker.update(450);
+    expect(coarseEvents.at(-1)).toEqual({
+      state: "in",
+      name: "A",
+      octave: 4,
+      targetMidi: 69,
+      band: "in",
+    });
+    expect(tracker.fineStore.get().cents).toBe(0);
   });
 });
