@@ -8,7 +8,6 @@ Size: S is under an hour of agent work, M is one session, L should be split. Who
 
 | ID | Task | Done when | Who | Size |
 |---|---|---|---|---|
-| DE-01 | Disconnect GitHub in Lovable, then merge | A push to `main` no longer shows up in Lovable | Dee | S |
 | DE-02 | Host on Vercel | The production address loads, the mic works on a phone, the share image shows in a link preview | Dee, Opus | S |
 | DE-03 | Settle the Bad Gringo licence | Licence bought and font added, or wordmark replaced | Dee | S |
 | DE-04 | Unpublish the Lovable version | The old address no longer serves the app. Only after DE-02 | Dee | S |
@@ -62,4 +61,5 @@ Size: S is under an hour of agent work, M is one session, L should be split. Who
 
 | ID | Task | Date |
 |---|---|---|
+| DE-01 | Disconnect GitHub in Lovable, then merge | 23 Dec 2026 |
 | DE-00 | Remove Lovable from code and build, `briefs/01` | 23 Dec 2026 |

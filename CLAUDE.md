@@ -16,11 +16,13 @@ Opus (you) plans, writes the brief, reviews, runs the checks and commits. Delega
 Run from the repo root:
 
 ```bash
-agy -p "$(cat docs/briefs/NAME.md)" --model gemini-4-neon --effort high --print-timeout 20m
-vibe --prompt "$(cat docs/briefs/NAME.md)" --max-turns 60 --max-price 2
+agy -p "$(cat docs/briefs/NAME.md)" --model gemini-4-neon-high --print-timeout 20m
+vibe --trust --prompt "$(cat docs/briefs/NAME.md)" --max-turns 60 --max-price 2
 ```
 
-First run: confirm the Neon name with `agy models`, and that `active_model` in `~/.vibe/config.toml` is Mistral 5 Flash. Never pass `--dangerously-skip-permissions`. `agy` can exit 0 after skipping an action it had no approval for, so read stderr.
+`agy models` lists Neon only with the effort in the name (`gemini-4-neon-high`, `-xhigh`, and so on). The bare `gemini-4-neon` also runs, but the output never says which model answered, so use the listed id. `active_model` in `~/.vibe/config.toml` is `mistral-5-0-flash`. Without `--trust`, vibe ignores `AGENTS.md` and so never reaches these rules. Checked 23 Dec 2026.
+
+Local Bun is 1.3.14, older than the one that wrote `bun.lock`. `bun install` rewrites the lockfile to an older format. Do not commit that change. Never pass `--dangerously-skip-permissions`. `agy` can exit 0 after skipping an action it had no approval for, so read stderr.
 
 ## Loop for every task
 
