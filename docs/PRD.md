@@ -42,6 +42,8 @@ The typical moment: phone on a music stand, both hands on the instrument, a metr
 - Shows the note, how far off it is and in which direction
 - Shows which string it thinks you are playing
 - Goes quiet when there is no clear note
+- Tap a string to hear its target note, a soft built-in tone for tuning by ear (DE-60)
+- An optional strobe view for small drifts, next to the normal meter (DE-61)
 
 ### Note
 
@@ -96,3 +98,4 @@ Sound never leaves the device. On Vercel, the site counts visits with Vercel Ana
 2. All chords, along the whole neck and on piano
 3. Light mode first, dark goes to the backlog
 4. A tool for Dee first, later for everyone learning theory by ear
+5. From the research round: reference tone (DE-60) and strobe view (DE-61) are in. Intonation check, strumming all strings and the engine tests (DE-62 to DE-65) wait for phase 3

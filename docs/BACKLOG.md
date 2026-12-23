@@ -58,7 +58,7 @@ Starts when the new UI is done. The repo is already public, but without a licenc
 
 ## Phase 6: Ideas from the research round (23 Dec 2026)
 
-Proposed by Opus. Each needs Dee's yes before a brief is written, because `PRD.md` does not cover them yet. Engine items wait for phase 3.
+Proposed by Opus, liked by Dee. DE-60 and DE-61 are in the PRD and start now. DE-62 to DE-65 are engine work and wait for phase 3, with a score on recordings.
 
 | ID | Task | Done when | Who | Size |
 |---|---|---|---|---|
