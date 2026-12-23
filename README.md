@@ -67,7 +67,9 @@ Geist and Geist Mono by Vercel, licensed under the SIL Open Font License 1.1. Th
 
 ## Licence
 
-Not chosen yet. Until a licence file is added, the code is public but not free to reuse. The Johnny Devils name and logo are not covered by any open licence.
+The code is open source under the [MIT License](LICENSE), copyright Johnny Devils. You may use, change and share it, as long as the licence notice comes along.
+
+The licence covers the code only. The Johnny Devils name and the horseshoe logo are not part of it and may not be used without permission. The Geist fonts keep their own SIL Open Font License.
 
 ## Project docs
 

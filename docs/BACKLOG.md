@@ -49,7 +49,6 @@ Starts when the new UI is done. The repo is already public, but without a licenc
 
 | ID | Task | Done when | Who | Size |
 |---|---|---|---|---|
-| DE-50 | MIT licence | `LICENSE` in the root with the name Dee chooses, and `license` set in `package.json`. The Johnny Devils name and logo are listed as not covered. Fonts keep their own open licence | Dee, Opus | S |
 | DE-54 | Open test sounds | Recordings anyone may use and add to, with a naming rule and a clear licence. Needs DE-20 and DE-21 | Dee, Neon | M |
 | DE-56 | First issues for others | At least five, mostly sound engine, labelled `good first issue` or `help wanted` | Opus | S |
 
@@ -78,6 +77,7 @@ Proposed by Opus, liked by Dee. DE-60 and DE-61 are done. DE-62 to DE-65 are eng
 | DE-17 | Accessibility pass | 23 Dec 2026 |
 | DE-16 | Start, blocked mic, no mic and error screens | 23 Dec 2026 |
 | DE-15 | Note and chord screens | 23 Dec 2026 |
+| DE-50 | MIT licence, copyright Johnny Devils, name and logo not covered | 23 Dec 2026 |
 | DE-55 | Issue and pull request templates, code of conduct, security policy | 23 Dec 2026 |
 | DE-53 | How the sound engine works, `docs/ENGINE.md` | 23 Dec 2026 |
 | DE-41 | Clean up the first test | 23 Dec 2026 |
