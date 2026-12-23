@@ -97,8 +97,6 @@ function DevilsEarTuner() {
   const chromaSmoothedRef = useRef<number[]>(new Array(12).fill(0));
   const [chord, setChord] = useState<{ label: string; confidence: number } | null>(null);
 
-
-
   const start = useCallback(async () => {
     setError(null);
     try {
@@ -133,7 +131,6 @@ function DevilsEarTuner() {
     setChord(null);
     chromaSmoothedRef.current = new Array(12).fill(0);
   }, []);
-
 
   // Main animation loop (with idle auto-pause)
   useEffect(() => {
@@ -192,8 +189,7 @@ function DevilsEarTuner() {
             // tuner is lighter so the needle feels snappy.
             const smoothing = mode === "note" ? 0.85 : 0.5;
             if (smoothedPitchRef.current > 0) {
-              smoothedPitchRef.current =
-                smoothedPitchRef.current * smoothing + f * (1 - smoothing);
+              smoothedPitchRef.current = smoothedPitchRef.current * smoothing + f * (1 - smoothing);
             } else {
               smoothedPitchRef.current = f;
             }
@@ -209,8 +205,7 @@ function DevilsEarTuner() {
               const withinTolerance =
                 hold.startTs > 0 &&
                 hold.freq > 0 &&
-                Math.abs(12 * Math.log2(smoothed / hold.freq)) <=
-                  HOLD_TOLERANCE_SEMITONES;
+                Math.abs(12 * Math.log2(smoothed / hold.freq)) <= HOLD_TOLERANCE_SEMITONES;
               if (withinTolerance) {
                 // Nudge the center slightly toward the new sample so slow
                 // drift is tracked, but keep midi/startTs pinned.
@@ -289,8 +284,6 @@ function DevilsEarTuner() {
     };
   }, [running, mode, paused]);
 
-
-
   useEffect(() => () => engineRef.current?.stop(), []);
 
   return (
@@ -341,7 +334,6 @@ function DevilsEarTuner() {
                   Stop listening
                 </button>
               </div>
-
             </>
           )}
         </main>
@@ -385,7 +377,9 @@ function Tabs({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => void }) {
             className={[
               "relative flex-1 px-3 py-2.5 font-display text-sm uppercase tracking-widest transition-colors sm:text-base",
               "focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-accent-amber",
-              active ? "bg-accent-amber text-primary-foreground" : "text-muted-ink hover:bg-muted-ink/10",
+              active
+                ? "bg-accent-amber text-primary-foreground"
+                : "text-muted-ink hover:bg-muted-ink/10",
               i > 0 ? "border-l border-muted-ink/40" : "",
             ].join(" ")}
           >
@@ -459,11 +453,13 @@ function TunerPanel({
       let nearestDist = Infinity;
       for (const s of preset.strings) {
         const d = Math.abs(detectedPos - s.midi);
-        if (d < nearestDist) { nearestDist = d; nearest = s; }
+        if (d < nearestDist) {
+          nearestDist = d;
+          nearest = s;
+        }
       }
       const locked = lockedTargetRef.current;
-      const lockedStillValid =
-        locked != null && preset.strings.some((s) => s.midi === locked);
+      const lockedStillValid = locked != null && preset.strings.some((s) => s.midi === locked);
       if (!lockedStillValid) {
         lockedTargetRef.current = nearest.midi;
         targetMidi = nearest.midi;
@@ -479,7 +475,6 @@ function TunerPanel({
       }
     }
   }
-
 
   let rawCents = 0;
   let displayName = "—";
@@ -519,7 +514,9 @@ function TunerPanel({
 
   return (
     <section aria-labelledby="tuner-heading" className="space-y-4">
-      <h2 id="tuner-heading" className="sr-only">Tuner</h2>
+      <h2 id="tuner-heading" className="sr-only">
+        Tuner
+      </h2>
 
       <PresetSelector value={preset.id} onChange={onPresetChange} />
 
@@ -564,13 +561,7 @@ function PresetSelector({ value, onChange }: { value: string; onChange: (v: stri
   );
 }
 
-function StringDots({
-  preset,
-  detectedMidi,
-}: {
-  preset: Preset;
-  detectedMidi: number | null;
-}) {
+function StringDots({ preset, detectedMidi }: { preset: Preset; detectedMidi: number | null }) {
   return (
     <div className="flex justify-center gap-2">
       {preset.strings.map((s, i) => {
@@ -609,8 +600,7 @@ function VuMeter({
   hz: number | null;
 }) {
   // Needle angle: -50 cents => -45deg, +50 cents => +45deg. Clamp.
-  const targetAngle =
-    cents == null ? 0 : Math.max(-45, Math.min(45, (cents / 50) * 45));
+  const targetAngle = cents == null ? 0 : Math.max(-45, Math.min(45, (cents / 50) * 45));
 
   // Damped needle (spring settle). Skip animation for reduced-motion users.
   const [angle, setAngle] = useState(0);
@@ -652,10 +642,10 @@ function VuMeter({
   const statusText = !active
     ? "Play a string"
     : inTune
-    ? "In tune"
-    : cents != null
-    ? `${cents > 0 ? "+" : ""}${cents} cents ${cents > 0 ? "sharp" : "flat"}`
-    : "Play a string";
+      ? "In tune"
+      : cents != null
+        ? `${cents > 0 ? "+" : ""}${cents} cents ${cents > 0 ? "sharp" : "flat"}`
+        : "Play a string";
 
   return (
     <div className="mx-auto w-full max-w-md">
@@ -686,9 +676,7 @@ function VuMeter({
               style={{
                 color: noteColor,
                 fontSize: "clamp(3.5rem, 14vw, 5.5rem)",
-                textShadow: inTune
-                  ? "0 0 24px rgba(218,65,67,0.55)"
-                  : "0 1px 0 rgba(0,0,0,0.08)",
+                textShadow: inTune ? "0 0 24px rgba(218,65,67,0.55)" : "0 1px 0 rgba(0,0,0,0.08)",
               }}
             >
               {noteName}
@@ -707,11 +695,7 @@ function VuMeter({
         </div>
 
         {/* Meter arc SVG */}
-        <svg
-          viewBox="0 0 200 120"
-          className="mt-24 h-auto w-full"
-          aria-hidden="true"
-        >
+        <svg viewBox="0 0 200 120" className="mt-24 h-auto w-full" aria-hidden="true">
           {/* subtle glass highlight */}
           <defs>
             <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
@@ -754,10 +738,24 @@ function VuMeter({
           })}
 
           {/* scale labels */}
-          <text x="18" y="108" fontSize="6" fill="var(--muted-ink)" fontFamily="Barlow" letterSpacing="1">
+          <text
+            x="18"
+            y="108"
+            fontSize="6"
+            fill="var(--muted-ink)"
+            fontFamily="Barlow"
+            letterSpacing="1"
+          >
             −50
           </text>
-          <text x="168" y="108" fontSize="6" fill="var(--muted-ink)" fontFamily="Barlow" letterSpacing="1">
+          <text
+            x="168"
+            y="108"
+            fontSize="6"
+            fill="var(--muted-ink)"
+            fontFamily="Barlow"
+            letterSpacing="1"
+          >
             +50
           </text>
           <text
@@ -783,10 +781,7 @@ function VuMeter({
                 : "drop-shadow(0 1px 1px rgba(0,0,0,0.35))",
             }}
           >
-            <polygon
-              points="99.4,112 100.6,112 100.15,26 99.85,26"
-              fill="var(--ink)"
-            />
+            <polygon points="99.4,112 100.6,112 100.15,26 99.85,26" fill="var(--ink)" />
             <polygon
               points="99.85,26 100.15,26 100,18"
               fill={inTune ? "var(--amber-hot)" : "var(--accent-amber)"}
@@ -808,9 +803,7 @@ function VuMeter({
             {statusText}
           </div>
           {active && hz != null && (
-            <div className="font-vintage text-[0.65rem] text-muted-ink/70">
-              {hz.toFixed(1)} Hz
-            </div>
+            <div className="font-vintage text-[0.65rem] text-muted-ink/70">{hz.toFixed(1)} Hz</div>
           )}
         </div>
       </div>
@@ -820,17 +813,27 @@ function VuMeter({
 
 /* ------------------------------ Note Panel ------------------------------ */
 
-function NotePanel({ pitch, held }: { pitch: number; held: { midi: number; freq: number } | null }) {
+function NotePanel({
+  pitch,
+  held,
+}: {
+  pitch: number;
+  held: { midi: number; freq: number } | null;
+}) {
   const live = pitch > 0 ? freqToNote(pitch) : null;
-  const holdNote = held ? {
-    name: NOTE_NAMES[(held.midi + 1200) % 12],
-    octave: Math.floor(held.midi / 12) - 1,
-    freq: held.freq,
-  } : null;
+  const holdNote = held
+    ? {
+        name: NOTE_NAMES[(held.midi + 1200) % 12],
+        octave: Math.floor(held.midi / 12) - 1,
+        freq: held.freq,
+      }
+    : null;
 
   return (
     <section className="space-y-6 text-center" aria-labelledby="note-heading">
-      <h2 id="note-heading" className="sr-only">Note identifier</h2>
+      <h2 id="note-heading" className="sr-only">
+        Note identifier
+      </h2>
 
       <div>
         <div className="font-vintage text-xs uppercase tracking-[0.3em] text-muted-ink">
@@ -895,7 +898,10 @@ function ChordPanel({ chord }: { chord: { label: string; confidence: number } | 
   return (
     <section className="space-y-5" aria-labelledby="chord-heading">
       <div className="flex items-center justify-center gap-2">
-        <h2 id="chord-heading" className="font-display text-xl uppercase tracking-widest text-muted-ink">
+        <h2
+          id="chord-heading"
+          className="font-display text-xl uppercase tracking-widest text-muted-ink"
+        >
           Chord
         </h2>
         <span className="rounded-sm border border-accent-amber/60 bg-accent-amber/10 px-2 py-0.5 font-vintage text-[0.6rem] uppercase tracking-widest text-accent-amber">

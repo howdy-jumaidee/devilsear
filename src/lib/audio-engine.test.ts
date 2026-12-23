@@ -13,7 +13,8 @@ function pluck(f0: number, decayT60: number, noise = 0.04, len = 8192): Float32A
   for (let i = 0; i < len; i++) {
     let s = 0;
     for (let h = 1; h <= amps.length; h++) {
-      s += amps[h - 1] * Math.exp(-k * (h - 1) * 0.6 * i) * Math.sin((2 * Math.PI * f0 * h * i) / SR);
+      s +=
+        amps[h - 1] * Math.exp(-k * (h - 1) * 0.6 * i) * Math.sin((2 * Math.PI * f0 * h * i) / SR);
     }
     buf[i] = s * Math.exp(-k * i) + noise * (Math.random() * 2 - 1);
   }

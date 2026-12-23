@@ -7,10 +7,10 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { Analytics } from "@vercel/analytics/react";
+import type { ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
   return (
@@ -34,19 +34,14 @@ function NotFoundComponent() {
   );
 }
 
-function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
+function ErrorComponent({ error, reset }: { error: unknown; reset: () => void }) {
   console.error(error);
   const router = useRouter();
-  useEffect(() => {
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
-  }, [error]);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          Broke a string
-        </h1>
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">Broke a string</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Something went sideways. Try again or head home.
         </p>
@@ -93,9 +88,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "Devil's Ear — Tuner, Note & Chord" },
-      { name: "twitter:description", content: "Tune your guitar, find the right note and chord. A browser audio tool by Johnny Devils." },
-      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/TVFAJ0llzeMF2ANijUUbYhar2S62/social-images/social-1784114300245-2C6E5FF3-1855-43BB-A9FA-974D901A4F9A.webp" },
-      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/TVFAJ0llzeMF2ANijUUbYhar2S62/social-images/social-1784114300245-2C6E5FF3-1855-43BB-A9FA-974D901A4F9A.webp" },
+      {
+        name: "twitter:description",
+        content:
+          "Tune your guitar, find the right note and chord. A browser audio tool by Johnny Devils.",
+      },
+      { property: "og:image", content: `${__SITE_URL__}/og.png` },
+      { name: "twitter:image", content: `${__SITE_URL__}/og.png` },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
@@ -122,6 +121,7 @@ function RootShell({ children }: { children: ReactNode }) {
       </head>
       <body>
         {children}
+        {__ON_VERCEL__ && <Analytics />}
         <Scripts />
       </body>
     </html>

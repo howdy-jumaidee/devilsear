@@ -3,7 +3,12 @@
 
 export const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 
-export function freqToNote(freq: number): { name: string; octave: number; midi: number; cents: number } {
+export function freqToNote(freq: number): {
+  name: string;
+  octave: number;
+  midi: number;
+  cents: number;
+} {
   const midiFloat = 69 + 12 * Math.log2(freq / 440);
   const midi = Math.round(midiFloat);
   const cents = Math.round((midiFloat - midi) * 100);
@@ -110,12 +115,15 @@ export function autoCorrelate(
   return { freq, clarity };
 }
 
-
 // Chroma vector from FFT magnitude spectrum.
 // Slightly weighted toward lower octaves so root notes carry more influence.
-export function computeChroma(spectrum: Float32Array, sampleRate: number, fftSize: number): number[] {
+export function computeChroma(
+  spectrum: Float32Array,
+  sampleRate: number,
+  fftSize: number,
+): number[] {
   const chroma = new Array(12).fill(0);
-  const minFreq = 55;   // A1
+  const minFreq = 55; // A1
   const maxFreq = 2000;
   for (let k = 0; k < spectrum.length; k++) {
     const freq = (k * sampleRate) / fftSize;
@@ -138,7 +146,7 @@ export function computeChroma(spectrum: Float32Array, sampleRate: number, fftSiz
 const TEMPLATES: { name: string; intervals: number[] }[] = [
   { name: "maj", intervals: [0, 4, 7] },
   { name: "min", intervals: [0, 3, 7] },
-  { name: "7",   intervals: [0, 4, 7, 10] },
+  { name: "7", intervals: [0, 4, 7, 10] },
 ];
 
 function buildTemplate(intervals: number[], root: number): number[] {
