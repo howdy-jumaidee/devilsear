@@ -5,6 +5,7 @@
 // its own context, this owns playback only.
 
 import { noteToFreq } from "./audio-engine";
+import { A4_DEFAULT } from "./concert-pitch";
 
 let ctx: AudioContext | null = null;
 let audibleUntil = 0;
@@ -20,8 +21,13 @@ function getCtx(): AudioContext {
   return ctx;
 }
 
-export function referenceFrequency(midi: number): number {
-  return noteToFreq(midi);
+/**
+ * The real frequency of a string's target note. noteToFreq counts in A440,
+ * so the result is scaled by a4 / 440 to sound at the chosen concert pitch.
+ * At the default 440 nothing changes.
+ */
+export function referenceFrequency(midi: number, a4: number = A4_DEFAULT): number {
+  return noteToFreq(midi) * (a4 / A4_DEFAULT);
 }
 
 // How long a tap can reach the mic. The tone rings for 1.8 s, but after 1.2 s
@@ -34,7 +40,7 @@ export function isReferenceToneAudible(now: number): boolean {
   return now < audibleUntil;
 }
 
-export function playReferenceTone(midi: number): void {
+export function playReferenceTone(midi: number, a4: number = A4_DEFAULT): void {
   const ac = getCtx();
   // The tap is the user gesture, so resume on every call. iOS Safari hands
   // back a suspended context until resume() runs inside a gesture.
@@ -59,7 +65,7 @@ export function playReferenceTone(midi: number): void {
     }
   }
 
-  const freq = noteToFreq(midi);
+  const freq = referenceFrequency(midi, a4);
   const gain = ac.createGain();
   gain.connect(ac.destination);
 
