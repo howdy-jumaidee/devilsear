@@ -1,14 +1,17 @@
+import type { PitchStore } from "../hooks/use-listener";
+import { usePitch } from "../hooks/use-pitch";
 import { freqToNote, NOTE_NAMES } from "../lib/audio-engine";
 
 /* ------------------------------ Note Panel ------------------------------ */
 
 export function NotePanel({
-  pitch,
+  pitchStore,
   held,
 }: {
-  pitch: number;
+  pitchStore: PitchStore;
   held: { midi: number; freq: number } | null;
 }) {
+  const pitch = usePitch(pitchStore, 10);
   const live = pitch > 0 ? freqToNote(pitch) : null;
   const holdNote = held
     ? {

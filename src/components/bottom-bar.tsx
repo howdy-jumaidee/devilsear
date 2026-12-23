@@ -34,7 +34,7 @@ export function BottomBar({ mode, onModeChange, running, onStart, onStop }: Bott
             onClick={() => onModeChange(m.id)}
             className={[
               "flex-1 rounded-full text-center text-[14px] leading-[40px]",
-              mode === m.id ? "bg-paper font-medium text-ink shadow-tab" : "text-quiet",
+              mode === m.id ? "bg-white font-medium text-ink shadow-tab" : "text-quiet",
             ].join(" ")}
           >
             {m.label}
@@ -45,7 +45,7 @@ export function BottomBar({ mode, onModeChange, running, onStart, onStop }: Bott
         type="button"
         onClick={running ? onStop : onStart}
         aria-label={running ? "Stop listening" : "Start listening"}
-        className="grid h-[50px] w-[50px] flex-none place-items-center rounded-full border-0 bg-ink text-paper"
+        className="grid h-[50px] w-[50px] flex-none place-items-center rounded-full border-0 bg-ink text-white"
       >
         <svg
           width="18"

@@ -30,25 +30,29 @@ export const Route = createFileRoute("/")({
 function tunerWords(reading: TunerReading, running: boolean, paused: boolean) {
   if (!running) return { say: "Ready", sub: "Tap the microphone to start" };
   if (paused) return { say: "Resting", sub: "Play to wake it" };
-  if (reading.state === "idle" || reading.cents == null) {
+  if (reading.state === "idle" || reading.band == null) {
     return { say: "Ready", sub: "Play a string" };
   }
-  if (reading.state === "in") return { say: "In tune", sub: "Leave it there" };
-  const flat = reading.cents < 0;
-  if (Math.abs(reading.cents) > 15) {
-    return flat ? { say: "Flat", sub: "Tune up" } : { say: "Sharp", sub: "Tune down" };
+  switch (reading.band) {
+    case "in":
+      return { say: "In tune", sub: "Leave it there" };
+    case "flat":
+      return { say: "Flat", sub: "Tune up" };
+    case "little-flat":
+      return { say: "A little flat", sub: "Tune up" };
+    case "little-sharp":
+      return { say: "A little sharp", sub: "Tune down" };
+    case "sharp":
+      return { say: "Sharp", sub: "Tune down" };
   }
-  return flat
-    ? { say: "A little flat", sub: "Tune up" }
-    : { say: "A little sharp", sub: "Tune down" };
 }
 
 function DevilsEarTuner() {
   const [mode, setMode] = useState<Mode>("tuner");
-  const { running, paused, error, pitch, heldNote, chord, start, stop } = useListener(mode);
+  const { running, paused, error, pitchStore, heldNote, chord, start, stop } = useListener(mode);
   const [presetId, setPresetId] = useState<string>("standard");
   const preset = useMemo(() => PRESETS.find((p) => p.id === presetId)!, [presetId]);
-  const reading = useTunerReading(pitch, preset);
+  const reading = useTunerReading(pitchStore, preset);
   const words = tunerWords(reading, running, paused);
   const inTune = reading.state === "in";
 
@@ -73,7 +77,7 @@ function DevilsEarTuner() {
         mode === "tuner" ? (
           <BigNote name={reading.name} octave={reading.octave} inTune={inTune} />
         ) : mode === "note" ? (
-          <NotePanel pitch={pitch} held={heldNote} />
+          <NotePanel pitchStore={pitchStore} held={heldNote} />
         ) : (
           <ChordPanel chord={chord} />
         )

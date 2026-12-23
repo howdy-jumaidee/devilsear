@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AudioEngine,
   autoCorrelate,
@@ -8,6 +8,11 @@ import {
   freqToNote,
 } from "../lib/audio-engine";
 import type { Mode } from "../lib/presets";
+
+export type PitchStore = {
+  get: () => number;
+  subscribe: (fn: (pitch: number) => void) => () => void;
+};
 
 export function useListener(mode: Mode) {
   const [running, setRunning] = useState(false);
@@ -19,8 +24,26 @@ export function useListener(mode: Mode) {
   // uses wall-clock durations so 60Hz and 120Hz displays behave identically.
   const lastSignalAtRef = useRef<number>(0);
 
-  const [pitch, setPitch] = useState<number>(-1);
   const smoothedPitchRef = useRef<number>(-1);
+  const listenersRef = useRef<Set<(pitch: number) => void>>(new Set());
+
+  const emitPitch = useCallback((value: number) => {
+    smoothedPitchRef.current = value;
+    for (const fn of listenersRef.current) fn(value);
+  }, []);
+
+  const pitchStore = useMemo<PitchStore>(
+    () => ({
+      get: () => smoothedPitchRef.current,
+      subscribe: (fn) => {
+        listenersRef.current.add(fn);
+        return () => {
+          listenersRef.current.delete(fn);
+        };
+      },
+    }),
+    [],
+  );
 
   // Note-mode: hold strongest recent note (time-based lock + vibrato tolerance).
   const holdRef = useRef<{ midi: number; freq: number; startTs: number }>({
@@ -61,13 +84,12 @@ export function useListener(mode: Mode) {
     setRunning(false);
     setPaused(false);
     lastSignalAtRef.current = 0;
-    setPitch(-1);
-    smoothedPitchRef.current = -1;
+    emitPitch(-1);
     holdRef.current = { midi: -1, freq: -1, startTs: 0 };
     setHeldNote(null);
     setChord(null);
     chromaSmoothedRef.current = new Array(12).fill(0);
-  }, []);
+  }, [emitPitch]);
 
   // Main animation loop (with idle auto-pause)
   useEffect(() => {
@@ -125,12 +147,11 @@ export function useListener(mode: Mode) {
             // Note mode keeps heavier smoothing (steady-note focus);
             // tuner is lighter so the needle feels snappy.
             const smoothing = mode === "note" ? 0.85 : 0.5;
-            if (smoothedPitchRef.current > 0) {
-              smoothedPitchRef.current = smoothedPitchRef.current * smoothing + f * (1 - smoothing);
-            } else {
-              smoothedPitchRef.current = f;
-            }
-            setPitch(smoothedPitchRef.current);
+            const next =
+              smoothedPitchRef.current > 0
+                ? smoothedPitchRef.current * smoothing + f * (1 - smoothing)
+                : f;
+            emitPitch(next);
 
             if (mode === "note") {
               const smoothed = smoothedPitchRef.current;
@@ -160,8 +181,7 @@ export function useListener(mode: Mode) {
             // No confident pitch: drop the reading immediately so the needle
             // eases back to center instead of freezing on a stale value.
             if (smoothedPitchRef.current > 0) {
-              setPitch(-1);
-              smoothedPitchRef.current = -1;
+              emitPitch(-1);
             }
             if (mode === "note") {
               const silenceMs = now - lastSignalAtRef.current;
@@ -219,9 +239,9 @@ export function useListener(mode: Mode) {
     return () => {
       if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
     };
-  }, [running, mode, paused]);
+  }, [running, mode, paused, emitPitch]);
 
   useEffect(() => () => engineRef.current?.stop(), []);
 
-  return { running, paused, error, pitch, heldNote, chord, start, stop };
+  return { running, paused, error, pitchStore, heldNote, chord, start, stop };
 }

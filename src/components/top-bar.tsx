@@ -12,7 +12,7 @@ export function TopBar({ value, onChange }: { value: string; onChange: (id: stri
     <div className="flex items-center justify-between text-[14px]">
       <div className="relative inline-flex rounded-full has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-ink">
         <div aria-hidden="true" className="flex items-center gap-[9px] py-[4px]">
-          <span className="grid h-[26px] w-[26px] place-items-center rounded-full bg-ink text-[11px] leading-none font-medium text-paper">
+          <span className="grid h-[26px] w-[26px] place-items-center rounded-full bg-ink text-[11px] leading-none font-medium text-white">
             D
           </span>
           <span className="font-normal">{preset.name}</span>
