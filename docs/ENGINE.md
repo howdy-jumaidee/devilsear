@@ -33,11 +33,13 @@ That peak height (`y2`, clamped `0` to `1`) is `clarity`. `use-listener.ts` requ
 
 In tuner mode, `step` (`src/hooks/use-listener.ts`) smooths pitch with `smoothing = 0.5` before emitting to `pitchStore`.
 
+The engine counts in A440. When A4 is set to something else, `toA440` (`src/lib/concert-pitch.ts`) scales each reading before the note and cents are worked out, and `computeChroma` gets a scaled sample rate, which moves every bin the same way.
+
 While the app plays its own reference tone, `step` skips detection and emits no pitch in every mode (`isReferenceToneAudible`, `src/lib/reference-tone.ts`, `AUDIBLE_MS = 1_200`). A tap on a string would otherwise read as in tune.
 
-`createTunerTracker` (`src/hooks/use-tuner-reading.ts`) picks `targetMidi` from `PRESETS` (`src/lib/presets.ts`: Standard tuning, Drop D, Open G, Chromatic). Chromatic (`preset.id === "chroma"` or empty `preset.strings`) uses the detected `midi`.
+`createTunerTracker` (`src/hooks/use-tuner-reading.ts`) picks `targetMidi` from `PRESETS` (`src/lib/presets.ts`: Standard tuning, Half step down, Drop D, Drop C, DADGAD, Open D, Open G, Chromatic). Chromatic (`preset.id === "chroma"` or empty `preset.strings`) uses the detected `midi`.
 
-For string presets, it compares `detected.midi + detected.cents/100` against `preset.strings` for the nearest string. Once stored in `lock`, it stays locked until another string is over `1.5` semitones closer (`lockedDist - nearestDist > 1.5`, `createTunerTracker`), stopping jumps while winding a far off string. Switching presets (`setPreset`) drops `lock` and `history`.
+For string presets, it compares `detected.midi + detected.cents/100` against `preset.strings` for the nearest string. Once stored in `lock`, it stays locked until another string is clearly closer: by half the distance between the two strings, at most `1.5` semitones (`margin`, `createTunerTracker`), stopping jumps while winding a far off string. Switching presets (`setPreset`) drops `lock` and `history`.
 
 Against `targetMidi`, `createTunerTracker` computes `1200*Math.log2(pitch/noteToFreq(targetMidi))`, keeps the last `3` readings (`history.length > 3`), takes the `median` to reject single frame spikes, rounds it, and clamps to `-50` through `50` cents. Silence clears `history` and emits `IDLE_FINE` and `IDLE_COARSE`.
 

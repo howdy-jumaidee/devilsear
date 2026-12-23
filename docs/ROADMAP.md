@@ -18,11 +18,11 @@ Started 23 Dec 2026 with the design direction (DE-10). Dee and Opus settle one s
 
 ## Then: 3. An engine you can trust
 
-Parked until Dee says go. Real recordings, then a score, then fixes, chords first. Done when the targets in the PRD are met.
+Open since 23 December 2026. Real recordings, then a score, then fixes, chords first. Done when the targets in the PRD are met.
 
 ## Later: 4. Ready for everyone learning by ear
 
-Install on the home screen and work offline (done). Left: more tunings, link from the band site.
+Install on the home screen and work offline (done). More tunings and adjustable A4 (done). Left: link from the band site.
 
 ## After the new look: 5. Open source
 
