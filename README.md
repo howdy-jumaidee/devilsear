@@ -25,6 +25,10 @@ The microphone only works on `localhost` or over https.
 
 The build targets Vercel when it runs there. Set `SITE_URL` if the share image should use a custom domain. Without it, Vercel's production domain is used.
 
+## Fonts
+
+Geist and Geist Mono by Vercel, licensed under the SIL Open Font License 1.1. The woff2 files and the licence texts live in `public/fonts`, and the faces are declared in `src/styles.css`. No other font is allowed in this repo.
+
 ## Project docs
 
 - [PRD](docs/PRD.md): what we are building and for whom
