@@ -114,43 +114,32 @@ describe("bestChord", () => {
     expect(c7?.confidence).toBeGreaterThanOrEqual(CHORD_CONFIDENCE_THRESHOLD);
   });
 
-  test("does not name a power chord or a single note as sure", () => {
-    // C5 power chord: root and fifth with no third, even with light noise.
-    const purePower = bestChord(
+  test("names a power chord only without a third, and never a single note", () => {
+    const power = bestChord(
       chromaOf([
         [0, 1],
         [7, 0.9],
       ]),
     );
-    expect(purePower === null || purePower.confidence < CHORD_CONFIDENCE_THRESHOLD).toBe(true);
+    expect(power?.label).toBe("C5");
+    expect(power?.confidence).toBeGreaterThanOrEqual(CHORD_CONFIDENCE_THRESHOLD);
 
-    const noisyPower = bestChord(
+    // A quiet third is still a third, so this is neither C5 nor surely C.
+    const quietThird = bestChord(
       chromaOf([
         [0, 1],
         [7, 0.85],
         [4, 0.1],
       ]),
     );
-    expect(noisyPower === null || noisyPower.confidence < CHORD_CONFIDENCE_THRESHOLD).toBe(true);
+    expect(quietThird === null || quietThird.confidence < CHORD_CONFIDENCE_THRESHOLD).toBe(true);
 
-    // Single note C with no third or fifth.
     const single = bestChord(chromaOf([[0, 1]]));
     expect(single === null || single.confidence < CHORD_CONFIDENCE_THRESHOLD).toBe(true);
   });
 
-  test("does not name maj7 or m7 chords as sure", () => {
-    // Cmaj7: equal tones and root heavy guitar voicing.
-    const cmaj7Equal = bestChord(
-      chromaOf([
-        [0, 1],
-        [4, 1],
-        [7, 1],
-        [11, 1],
-      ]),
-    );
-    expect(cmaj7Equal === null || cmaj7Equal.confidence < CHORD_CONFIDENCE_THRESHOLD).toBe(true);
-
-    const cmaj7RootHeavy = bestChord(
+  test("names maj7, and m7 only when the bass tells it from its twin", () => {
+    const cmaj7 = bestChord(
       chromaOf([
         [0, 1],
         [4, 0.7],
@@ -158,20 +147,25 @@ describe("bestChord", () => {
         [11, 0.65],
       ]),
     );
-    expect(cmaj7RootHeavy === null || cmaj7RootHeavy.confidence < CHORD_CONFIDENCE_THRESHOLD).toBe(
-      true,
-    );
+    expect(cmaj7?.label).toBe("Cmaj7");
+    expect(cmaj7?.confidence).toBeGreaterThanOrEqual(CHORD_CONFIDENCE_THRESHOLD);
 
-    // Am7 contains both Am and C triads.
-    const am7 = bestChord(
-      chromaOf([
-        [9, 1],
-        [0, 0.7],
-        [4, 0.8],
-        [7, 0.75],
-      ]),
-    );
-    expect(am7 === null || am7.confidence < CHORD_CONFIDENCE_THRESHOLD).toBe(true);
+    // Am7 and C6 are the same four notes.
+    const notes = chromaOf([
+      [9, 1],
+      [0, 0.7],
+      [4, 0.8],
+      [7, 0.75],
+    ]);
+    const noBass = bestChord(notes);
+    expect(noBass === null || noBass.confidence < CHORD_CONFIDENCE_THRESHOLD).toBe(true);
+
+    const am7 = bestChord(notes, { bass: chromaOf([[9, 1]]), singleNoteRatio: 0 });
+    expect(am7?.label).toBe("Am7");
+    expect(am7?.confidence).toBeGreaterThanOrEqual(CHORD_CONFIDENCE_THRESHOLD);
+
+    const c6 = bestChord(notes, { bass: chromaOf([[0, 1]]), singleNoteRatio: 0 });
+    expect(c6?.label).toBe("C6");
   });
 
   test("clears symmetric Blackman side lobe bleed around a strong low root", () => {

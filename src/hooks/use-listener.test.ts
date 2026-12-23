@@ -546,23 +546,56 @@ describe("createListenerCore: chord settling, transitions, doubt and frame rate"
     expect((dropEvent?.t ?? Infinity) - switchAt).toBeLessThan(100);
   });
 
-  test("power chord and maj7 are not named as sure", () => {
-    for (const freqs of [
-      [130.81, 196.0, 261.63], // C5 power chord
-      [261.63, 329.63, 392.0, 493.88], // Cmaj7
-    ]) {
-      const events: (ChordReading | null)[] = [];
-      const core = createListenerCore(
-        "chord",
-        () => {},
-        (c) => events.push(c),
-        () => {},
-      );
-      core.resume(1000);
+  // Plays spectra in turn and returns each shown name with its time.
+  function shownNames(parts: [number[], number][]) {
+    const shown: { t: number; label: string }[] = [];
+    let last: string | null = null;
+    let t = 0;
+    const core = createListenerCore(
+      "chord",
+      () => {},
+      (c) => {
+        const next = shownLabel(c);
+        if (next !== null && next !== last) shown.push({ t, label: next });
+        last = next;
+      },
+      () => {},
+    );
+    core.resume(1000);
+    for (const [freqs, ms] of parts) {
       const src = makeSource(sineBuffer(freqs[0], 0.2), chordSpectrum(freqs));
-      for (let i = 0; i < 40; i++) core.step(src, "chord", 1000 + i * 16);
-      expect(events.some((c) => shownLabel(c) !== null)).toBe(false);
+      for (const end = t + ms; t < end; t += 16) core.step(src, "chord", 1000 + t);
     }
+    return shown;
+  }
+  const C5 = [130.81, 196.0, 261.63];
+  const C_LOW = [130.81, 196.0, 261.63, 329.63];
+
+  test("names a maj7, and a power chord only after waiting for a third", () => {
+    expect(shownNames([[[261.63, 329.63, 392.0, 493.88], 600]]).map((s) => s.label)).toEqual([
+      "Cmaj7",
+    ]);
+
+    const power = shownNames([[C5, 600]]);
+    expect(power.map((s) => s.label)).toEqual(["C5"]);
+    expect(power[0].t).toBeGreaterThanOrEqual(200);
+
+    // The third arrives late in a slow strum: C5 must never flash by.
+    expect(
+      shownNames([
+        [C5, 130],
+        [C_LOW, 500],
+      ]).map((s) => s.label),
+    ).toEqual(["C"]);
+  });
+
+  test("a ringing major chord does not turn into a power chord as its third fades", () => {
+    expect(
+      shownNames([
+        [C_LOW, 400],
+        [C5, 800],
+      ]).map((s) => s.label),
+    ).toEqual(["C"]);
   });
 
   test("steady chord does not flicker between a name and Not sure on small confidence dips", () => {
@@ -590,7 +623,7 @@ describe("createListenerCore: chord settling, transitions, doubt and frame rate"
       [261.63, -6],
       [329.63, -8],
       [392.0, -7],
-      [293.66, -11],
+      [293.66, -17.5],
     ]);
     const rawDipped = bestChord(computeChroma(dippedSpec, SAMPLE_RATE, FFT_SIZE));
     expect(rawDipped?.label).toBe("C");

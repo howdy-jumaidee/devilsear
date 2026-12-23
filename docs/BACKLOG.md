@@ -24,7 +24,7 @@ Dee said go on 23 December 2026.
 | DE-20 | Record test sounds, the list is in `recordings/README.md`. Round 1 is 30 files on the phone | Guitar: every string, low, middle and high on the neck, chords in several positions. Piano: low, middle and high notes, chords with inversions. On phone and laptop | Dee | M |
 | DE-22 | Read the newest half of the buffer | Delay down by about 90 ms, score not worse | Neon | S |
 | DE-23 | Chord detection that separates bass notes and ignores overtones | Chord score up on recordings | Neon | L |
-| DE-24 | Chords, group 1 | Power, sus2, sus4, 6, maj7, m7, dim, aug, add9. Major, minor and 7th do not get worse | Neon | M |
+| DE-24 | Chords, group 1. Built, draft pull request, waits for DE-20 | Power, sus2, sus4, 6, maj7, m7, dim, aug, add9. Major, minor and 7th do not get worse | Neon | M |
 | DE-24b | Chords, group 2 | 9ths, 11ths, 13ths, m7b5, dim7, mMaj7. Group 1 does not get worse | Neon | L |
 | DE-24c | Bass note and twin names | Shows C/G, and shows both names when two chords share the same notes | Neon | M |
 | DE-24d | Full range | Single notes right along the whole neck and on piano, A0 to C8. Today the engine stops at 40 and 2000 Hz | Neon | M |

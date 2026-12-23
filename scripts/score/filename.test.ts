@@ -140,8 +140,10 @@ describe("parseFilename: chords", () => {
     expect(isChordTypeKnownByEngine("maj")).toBe(true);
     expect(isChordTypeKnownByEngine("min")).toBe(true);
     expect(isChordTypeKnownByEngine("7")).toBe(true);
-    expect(isChordTypeKnownByEngine("m7")).toBe(false);
-    expect(isChordTypeKnownByEngine("sus4")).toBe(false);
+    expect(isChordTypeKnownByEngine("m7")).toBe(true);
+    expect(isChordTypeKnownByEngine("sus4")).toBe(true);
+    expect(isChordTypeKnownByEngine("9")).toBe(false);
+    expect(isChordTypeKnownByEngine("m7b5")).toBe(false);
   });
 });
 

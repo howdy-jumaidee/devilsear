@@ -65,18 +65,27 @@ In silence, `pitchStore` emits `-1` immediately, while the held note stays visib
 
 Chord mode reads `getFrequencyData()` (`src/lib/audio-engine.ts`) whenever `bufferRms(timeBuf)` exceeds `0.015` (`step`, `src/hooks/use-listener.ts`).
 
-`computeChroma` (`audio-engine.ts`) folds bins from `55` Hz (`minFreq`, A1) to `2000` Hz (`maxFreq`) into `12` pitch class buckets (`NOTE_NAMES`), ignoring octave. Decibel bins become linear magnitude (`10^(dB/20)`), dropping values under `1e-4`. A bass weight clamped `0.5` to `1.6` (`1.6-(midiFloat-40)/36`) favours roots near E2 (MIDI `40`) over overtones near E5 (MIDI `76`), and the buckets scale so their peak equals `1`.
+`analyzeChordSpectrum` (`audio-engine.ts`) turns each spectrum into three things: `12` pitch class buckets (`chroma`), the same for the lowest note (`bass`), and how much of the sound one single string could explain (`singleNoteRatio`). It works in this order:
 
-When sound starts after silence, `step` (`use-listener.ts`) waits `60` ms (`CHORD_SETTLE_MS`) before reading chroma so pick attack noise and slow strums settle without polluting `chromaSmoothed`. Once settled, `step` smooths `chromaSmoothed` exponentially by elapsed time (`exp(-dt/25)`, `CHROMA_SMOOTH_TAU_MS`), keeping behaviour the same at any screen refresh rate. If cosine similarity between a new frame and `chromaSmoothed` drops below `0.55` (`CHORD_CHANGE_SIM`), `step` replaces `chromaSmoothed` instead of blending old and new chords, clears any shown chord, and restarts the `60` ms settle window. After `130` ms of silence (`CHORD_DECAY_MS`), `chromaSmoothed` decays by elapsed time (`exp(-dt/100)`, `CHORD_DECAY_TAU_MS`); after `1500` ms (`CHORD_CLEAR_MS`), it zeroes and clears the chord.
+* **Peaks only.** It reads local peaks from `55` to `2000` Hz and refines each between bins, so the wide foot of a low string does not leak into its neighbours.
+* **Tuning.** It measures how far the peaks sit from the nearest semitones and shifts by at most `35` cents, so a slightly flat guitar still lands on the right notes.
+* **Bass.** The lowest strong peak with overtones of its own. The body of a guitar hums near 100 Hz without overtones, so that hum counts for less.
+* **Overtones.** From the bottom up it subtracts what each note is expected to add at its 3rd, 5th and 6th harmonics (`0.35`, `0.2`, `0.12`). Without this a plain major chord looks like maj7 or add9.
+* **Folding.** What is left folds into `12` buckets, scaled so the peak equals `1`.
 
-`bestChord` (`audio-engine.ts`) returns `null` below norm `0.01`. First it removes symmetric side lobe bleed around each local peak, capped at `0.6` of the peak (`BLACKMAN_SIDELOBE_RATIO`, matching the `0.25/0.42` adjacent bin ratio of Web Audio's Blackman window on low guitar strings). No major, minor or dominant seventh chord has adjacent semitones, so real chord tones survive while low string spill clears.
+When sound starts after silence, `step` (`use-listener.ts`) waits `60` ms (`CHORD_SETTLE_MS`) before reading chroma so pick attack noise and slow strums settle without polluting `chromaSmoothed`. Once settled, `step` smooths `chromaSmoothed`, the bass and the single note ratio exponentially by elapsed time (`exp(-dt/25)`, `CHROMA_SMOOTH_TAU_MS`), keeping behaviour the same at any screen refresh rate. If cosine similarity between a new frame and `chromaSmoothed` drops below `0.55` (`CHORD_CHANGE_SIM`), `step` replaces `chromaSmoothed` instead of blending old and new chords, clears any shown chord, and restarts the `60` ms settle window. After `130` ms of silence (`CHORD_DECAY_MS`), `chromaSmoothed` decays by elapsed time (`exp(-dt/100)`, `CHORD_DECAY_TAU_MS`); after `1500` ms (`CHORD_CLEAR_MS`), it zeroes and clears the chord.
 
-It then scores the cleaned chroma against `ALL_TEMPLATES`, `36` equal weight unit vectors from `12` roots and `3` types in `TEMPLATES`: major (`"maj"`, `[0,4,7]`), minor (`"min"`, `[0,3,7]`), and dominant seventh (`"7"`, `[0,4,7,10]`). For each template it combines four checks:
+`bestChord` (`audio-engine.ts`) scores the buckets against `ALL_TEMPLATES`, `144` templates from `12` roots and `12` types in `TEMPLATES`: major, minor, 7, 5, sus2, sus4, 6, maj7, m7, dim, aug and add9. Each score combines:
 
 * **Alignment.** Cosine similarity against the template vector.
-* **Completeness.** The weakest essential tone (`[0,4,7]`, `[0,3,7]`, or `[0,4,10]` for `"7"` since guitar voicings often omit the fifth) scaled against `0.25` of the peak (`TONE_PRESENT_FLOOR`), catching power chords and partial strums.
-* **Outside notes.** In chord L2 energy share multiplied by `1 - maxOutside^2`, penalising strong notes outside the chord such as a major seventh or sixth.
-* **Ambiguity.** Complete fit (`cos * completeness`) compared against the strongest non subset rival (skipping a dominant seventh's own major triad). Below lead `0.35` (`RIVAL_MARGIN_CLEAR`), confidence scales down toward `0.3` (`RIVAL_TIE_FLOOR`) at a tie, catching overlapping triads such as `C` and `Em` inside `Cmaj7`.
+* **Completeness.** Every essential tone has to be heard. 7, maj7 and m7 may leave out the fifth, as guitar shapes often do. The colour tone, the one that tells maj7 from major, has to reach `0.5` of the peak (`COLOUR_FLOOR`).
+* **Outside notes.** Strong notes that do not belong lower the score.
+* **Missing third.** A power chord loses its score as a third comes near `0.1` of the peak (`POWER_THIRD_CEILING`).
+* **Ambiguity.** If another chord fits almost as well, confidence drops toward `0.3` (`RIVAL_TIE_FLOOR`).
+* **Same notes, two names.** C6 and Am7 are the same four notes, and so are Csus2 and Gsus4. The bass decides. With no clear bass, confidence drops.
+* **One string.** A single string has a fifth and a third among its overtones. When `singleNoteRatio` nears `0.97`, no chord is named.
+
+`step` adds two rules over time. Power and sus chords wait `150` ms (`THIRDLESS_WAIT_MS`), since the third is often late in a slow strum. And a chord that has been named does not turn into a power chord on the same root while it rings out, since the third often fades first.
 
 `ChordCard` (`src/components/chord-card.tsx`) and `chordStatus` (`src/routes/index.tsx`) require `chord.confidence >= 0.6` (`CHORD_CONFIDENCE_THRESHOLD`), or the screen shows `"?"` and `"Not enough to name a chord"`. Once a name is up, `step` keeps it while the same chord stays at or above `CHORD_CONFIDENCE_THRESHOLD - 0.04` (`CHORD_HYSTERESIS`) so steady chords do not flicker.
 
@@ -84,9 +93,11 @@ It then scores the cleaned chroma against `ALL_TEMPLATES`, `36` equal weight uni
 
 Tracked in [`docs/BACKLOG.md`](BACKLOG.md):
 
-* **Only three chord types.** `TEMPLATES` (`audio-engine.ts`) covers major, minor and dominant seventh only, missing power, sus, 6th, maj7, m7, dim, aug, add9 and extended chords (`DE-24`, `DE-24b`). Extended chords played with a quiet colour tone can still match their inner triad until those templates exist.
-* **No bass note and overtone bleed.** Folding octaves into `12` buckets (`computeChroma`) drops the bass note, omitting slash chords (`C/G`) and twin names (`C6`/`Am7`), while harmonics skew matches (`DE-23`, `DE-24c`).
-* **Short range.** `autoCorrelate` stops at `40` to `2000` Hz and `computeChroma` starts at `55` Hz (`minFreq`), missing piano extremes (A0 to C8) and top guitar frets (`DE-24d`).
+* **Chord types it does not know.** m7b5, 9, m6 and the other extended chords still get a wrong name about half the time (`DE-24b`).
+* **7th chords.** Right less often than before `DE-26`, see section 8.
+* **Low close notes.** E2 and F#2 are 10 Hz apart, too near for this spectrum to split. They share a string on a guitar, but a piano can play them.
+* **No slash chords.** The bass is used to choose a name but not shown, so C with G in the bass reads as C (`DE-23`, `DE-24c`).
+* **Short range.** `autoCorrelate` stops at `40` to `2000` Hz and `analyzeChordSpectrum` starts at `55` Hz (`minFreq`), missing piano extremes (A0 to C8) and top guitar frets (`DE-24d`).
 * **Old buffer half.** `autoCorrelate` reads the first `4096` samples (`SIZE`) of `8192` (`AudioEngine.fftSize`), adding roughly `93` ms of lag at `44100` Hz (`DE-22`).
 * **Wide in tune window and note errors.** Tuner accepts `5` cents (`bandFor`; target `3` cents, `DE-27`), and real single note errors need measurement (`DE-28`).
 * **Main thread work.** Detection runs inside `requestAnimationFrame` (`useListener`), risking dropped frames on phones (`DE-29`).
@@ -114,3 +125,21 @@ First run, 23 December 2026:
 | Right note, piano A0 to C8 | 29 | 58.6%, the misses are mostly outside 40 to 2000 Hz |
 | First right chord on screen, median | 209 | 400 ms |
 | First right note on screen, median | 72 | 217 ms |
+
+Chords after `DE-24`, 23 December 2026. A larger set: 691 chords from the three players kept apart, run once when the work was finished. The first column is the engine from the first run above.
+
+| | Before | `DE-25`, `DE-26` | `DE-24` |
+|---|---|---|---|
+| All: right / wrong / not sure | 48.8 / 47.3 / 3.9% | 48.9 / 24.5 / 26.6% | 65.6 / 22.0 / 12.4% |
+| All: right when a name is shown | 50.8% | 66.7% | 74.9% |
+| Major: right / wrong | 85.3 / 13.5% | 89.8 / 4.9% | 91.4 / 5.7% |
+| Minor: right / wrong | 91.9 / 8.1% | 91.9 / 4.7% | 94.2 / 4.7% |
+| 7th: right / wrong | 69.0 / 28.2% | 54.9 / 25.4% | 54.9 / 31.0% |
+| maj7, 117 chords: right / wrong | 0 / 88.9% | 0 / 48.7% | 46.2 / 31.6% |
+| m7, 72 chords: right / wrong | 0 / 95.8% | 0 / 50.0% | 47.2 / 37.5% |
+| 6, 20 chords: right / wrong | 0 / 95% | 0 / 70% | 30 / 55% |
+| Power, 18 chords: right / wrong | 0 / 88.9% | 0 / 22.2% | 61.1 / 27.8% |
+| First right name, median | 383 ms | 440 ms | 500 ms |
+| Wrong name on screen, median | 300 ms | 50 ms | 100 ms |
+
+Too few to say anything about: sus2 (5), sus4, dim, aug and add9. Those are only tested on simulated strings (`scripts/score/chord-types.test.ts`), which proves the rules and not the result on a real guitar. Our own recordings have to settle it.

@@ -37,7 +37,7 @@ The microphone only works on `localhost` or over https. Your browser asks for pe
 ## How it works
 
 - **Pitch.** The app reads the sound from the microphone in the browser with the Web Audio API. It finds the pitch with autocorrelation, a method that compares the signal with a shifted copy of itself to find the repeat length. A clarity check throws away noise and silence.
-- **Chords.** The app measures the energy of each of the twelve notes (a chroma) and matches it against chord shapes. It knows major, minor and dominant seventh chords for now. A confidence score decides whether a name is shown.
+- **Chords.** The app measures the energy of each of the twelve notes (a chroma) and matches it against chord shapes. It knows major, minor, 7, power, sus2, sus4, 6, maj7, m7, dim, aug and add9. A confidence score decides whether a name is shown.
 - **Held notes.** The note screen waits about 100 ms before it accepts a note, so a passing wobble does not count. A short slide between two notes follows the note being held, not the one it passed.
 - **Screen.** The meter and the note are updated straight from the sound, without redrawing the whole page for every frame, so the needle stays smooth on a phone.
 - **Offline.** A small service worker (`public/sw.js`) saves the page and every file it needs. With a connection you always get the newest version.
@@ -46,7 +46,7 @@ The sound engine lives in `src/lib/audio-engine.ts`. The listener that connects 
 
 ### What it can't do yet
 
-- The chord engine recognises three chord types and no bass notes or inversions.
+- The chord engine knows twelve chord types. Others, like 9 and m7b5, can get a wrong name, and it does not show bass notes or inversions.
 - It is tuned on recordings of guitar and piano. Other instruments and very quiet or noisy rooms may give wrong answers.
 - It works in a range of about 40 to 2000 Hz for now, which covers guitar and most of the piano but not the very bottom or top keys.
 - The engine is still being measured against recordings. See [the backlog](docs/BACKLOG.md), phase 3.

@@ -23,13 +23,27 @@ export type ChordTone = {
   interval: string;
 };
 
+export type ChordType =
+  | "major"
+  | "minor"
+  | "seventh"
+  | "power"
+  | "sus2"
+  | "sus4"
+  | "sixth"
+  | "major7"
+  | "minor7"
+  | "diminished"
+  | "augmented"
+  | "add9";
+
 export type ChordWords = {
   /** Root display name, e.g. "C♯". */
   root: string;
-  type: "major" | "minor" | "seventh";
-  /** Short name, e.g. "C", "C♯m", "A7". */
+  type: ChordType;
+  /** Short name, e.g. "C", "C♯m", "A7", "Cmaj7". */
   short: string;
-  /** Spoken name, e.g. "C major", "C sharp minor", "A seventh". */
+  /** Spoken name, e.g. "C major", "C sharp minor", "A seventh", "C major seventh". */
   spoken: string;
   tones: ChordTone[];
 };
@@ -77,34 +91,149 @@ export function noteWords(name: string, flats = false): NoteWords | null {
   return null;
 }
 
-// Semitones above the root and interval names, per chord type. Only the
-// types the engine has: major, minor and dominant seventh.
-const CHORD_TONES: Record<ChordWords["type"], [number, string][]> = {
-  major: [
-    [0, "Root"],
-    [4, "Major third"],
-    [7, "Fifth"],
-  ],
-  minor: [
-    [0, "Root"],
-    [3, "Minor third"],
-    [7, "Fifth"],
-  ],
-  seventh: [
-    [0, "Root"],
-    [4, "Major third"],
-    [7, "Fifth"],
-    [10, "Minor seventh"],
-  ],
+type ChordSpec = {
+  type: ChordType;
+  shortSuffix: string;
+  spokenSuffix: string;
+  tones: [number, string][];
+};
+
+// Semitones above the root, display suffix, spoken suffix and interval names
+// for every chord label the engine can emit.
+const CHORD_SPECS: Record<string, ChordSpec> = {
+  "": {
+    type: "major",
+    shortSuffix: "",
+    spokenSuffix: "major",
+    tones: [
+      [0, "Root"],
+      [4, "Major third"],
+      [7, "Fifth"],
+    ],
+  },
+  min: {
+    type: "minor",
+    shortSuffix: "m",
+    spokenSuffix: "minor",
+    tones: [
+      [0, "Root"],
+      [3, "Minor third"],
+      [7, "Fifth"],
+    ],
+  },
+  "7": {
+    type: "seventh",
+    shortSuffix: "7",
+    spokenSuffix: "seventh",
+    tones: [
+      [0, "Root"],
+      [4, "Major third"],
+      [7, "Fifth"],
+      [10, "Minor seventh"],
+    ],
+  },
+  "5": {
+    type: "power",
+    shortSuffix: "5",
+    spokenSuffix: "power chord",
+    tones: [
+      [0, "Root"],
+      [7, "Fifth"],
+    ],
+  },
+  sus2: {
+    type: "sus2",
+    shortSuffix: "sus2",
+    spokenSuffix: "sus two",
+    tones: [
+      [0, "Root"],
+      [2, "Second"],
+      [7, "Fifth"],
+    ],
+  },
+  sus4: {
+    type: "sus4",
+    shortSuffix: "sus4",
+    spokenSuffix: "sus four",
+    tones: [
+      [0, "Root"],
+      [5, "Fourth"],
+      [7, "Fifth"],
+    ],
+  },
+  "6": {
+    type: "sixth",
+    shortSuffix: "6",
+    spokenSuffix: "sixth",
+    tones: [
+      [0, "Root"],
+      [4, "Major third"],
+      [7, "Fifth"],
+      [9, "Sixth"],
+    ],
+  },
+  maj7: {
+    type: "major7",
+    shortSuffix: "maj7",
+    spokenSuffix: "major seventh",
+    tones: [
+      [0, "Root"],
+      [4, "Major third"],
+      [7, "Fifth"],
+      [11, "Major seventh"],
+    ],
+  },
+  m7: {
+    type: "minor7",
+    shortSuffix: "m7",
+    spokenSuffix: "minor seventh",
+    tones: [
+      [0, "Root"],
+      [3, "Minor third"],
+      [7, "Fifth"],
+      [10, "Minor seventh"],
+    ],
+  },
+  dim: {
+    type: "diminished",
+    shortSuffix: "dim",
+    spokenSuffix: "diminished",
+    tones: [
+      [0, "Root"],
+      [3, "Minor third"],
+      [6, "Diminished fifth"],
+    ],
+  },
+  aug: {
+    type: "augmented",
+    shortSuffix: "aug",
+    spokenSuffix: "augmented",
+    tones: [
+      [0, "Root"],
+      [4, "Major third"],
+      [8, "Augmented fifth"],
+    ],
+  },
+  add9: {
+    type: "add9",
+    shortSuffix: "add9",
+    spokenSuffix: "add nine",
+    tones: [
+      [0, "Root"],
+      [4, "Major third"],
+      [7, "Fifth"],
+      [2, "Ninth"],
+    ],
+  },
 };
 
 /**
  * Parse an engine chord label: a root from NOTE_NAMES followed by nothing
- * (major), "min" (minor) or "7" (dominant seventh), e.g. "C", "C#min", "A7".
- * Returns null for anything else.
+ * (major) or one of the engine suffixes (min, 7, 5, sus2, sus4, 6, maj7, m7,
+ * dim, aug, add9). Returns null for anything else.
  */
 export function parseChord(label: string): ChordWords | null {
-  const match = /^([A-G]#?)(min|7)?$/.exec(label);
+  const match = /^([A-G]#?)(min|maj7|m7|sus2|sus4|add9|dim|aug|7|5|6)?$/.exec(label);
   if (!match) return null;
   const rootName = match[1];
   const rootPc = NOTE_NAMES.indexOf(rootName);
@@ -113,14 +242,20 @@ export function parseChord(label: string): ChordWords | null {
   const root = noteWords(rootName);
   if (!root) return null;
 
-  const suffix = match[2];
-  const type: ChordWords["type"] =
-    suffix === "min" ? "minor" : suffix === "7" ? "seventh" : "major";
-  const short = root.display + (type === "minor" ? "m" : type === "seventh" ? "7" : "");
-  const tones = CHORD_TONES[type].map(([semitones, interval]) => ({
+  const spec = CHORD_SPECS[match[2] ?? ""];
+  if (!spec) return null;
+
+  const short = root.display + spec.shortSuffix;
+  const tones = spec.tones.map(([semitones, interval]) => ({
     pitch: displayName(NOTE_NAMES[(rootPc + semitones) % 12]),
     interval,
   }));
 
-  return { root: root.display, type, short, spoken: `${root.spoken} ${type}`, tones };
+  return {
+    root: root.display,
+    type: spec.type,
+    short,
+    spoken: `${root.spoken} ${spec.spokenSuffix}`,
+    tones,
+  };
 }
