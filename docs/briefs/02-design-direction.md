@@ -4,39 +4,33 @@ Dee and Opus settle this together. No building until one screen is approved.
 
 Dee's words: more luxurious, Apple and Legora like. The current UI is ugly.
 
-## Settled by Dee
+## The direction
 
-- Very Apple and Legora. Same family as her other product, values below.
-- Light mode only for now. Dark is DE-19.
-- Guitar and piano, so no strings, picks or guitar shapes as decoration.
-- The chord screen needs room for long names (F#m7b5/A) and for a second name.
-- Open Google fonts only. No western display font, not even for the name.
+`docs/design/direction.html` is the drawing. Open it in a browser. It shows every state on the phone and in the browser, and a live tuner with a slider. Copy its values into the tokens.
 
-## Starting values
+What Dee wants: the feel of the Legora mobile app and Apple. Borrow the feel. Do not copy their screens, icons or name.
 
-| What | Value |
-|---|---|
-| Font | Geist, with Geist Mono for Hz and cents. Weights 400 and 500 only, never bold |
-| Background | `#F7F7F4`, flat. Cards `#FFFFFF` |
-| Text | `#26251E`, quiet text `#6B6B66` |
-| Lines | 1px `#E6E5E0` |
-| Accent | Red `#DA4143`, for one meaning only. Suggestion: in tune |
-| Radius | 20px cards, full pill for buttons and mode switch |
-| Shadow | One soft shadow at most, `0 1px 2px` and `0 12px 32px`, under 8 percent |
-| Motion | 120 to 250 ms, `cubic-bezier(0.2, 0, 0, 1)` |
+## What makes the feel
 
-The name is set in Geist 500. Sentence case everywhere, no spaced capitals.
+1. **Cool grey light.** The background falls from `#C9CACD` at the top to `#F4F4F5` at the bottom. Not warm, not flat white.
+2. **Two lines of big light type, top left.** First line near black, second line grey. Here they carry the status: "Flat / Tune up", "In tune / Leave it there", "C sixth / or A minor seventh".
+3. **One very large note.** Geist 350. Nothing competes with it.
+4. **Frosted cards.** White at 52 percent, blur 24, a bright 1px inner edge, radius 26, one soft shadow. A second card peeks in from the right when there is more to see.
+5. **Round things.** Note circles, pill switch, black round mic button at the bottom, in thumb reach.
+6. **Red `#DA4143` means in tune and nothing else.** Note and marker turn red, the background warms slightly over 250 ms. No flash.
 
-Take away: cream paper, film grain, rivets, amp meter, boxed tabs, glow.
+## Rules
 
-One thing per screen: the note, very large. The meter supports it. Built for a phone on a music stand, read from a metre away.
-
-## Still open
-
-1. What the meter is: line, arc, or the note itself moving
-2. What in tune feels like
-3. Whether tuner, note and chord stay as three modes
+- Geist and Geist Mono, weights 350 to 500. Sentence case.
+- Guitar and piano. No instrument decoration. String names only in guitar tunings.
+- Chord names shrink to fit. Longest to test: `F♯m7♭5/A`.
+- One markup for phone and browser. From 760px wide: words and card left, note right.
+- Every state is also said in words. Quiet text at least 4.5 to 1, large type 3 to 1.
+- Where `backdrop-filter` is missing, cards are solid `#F7F7F8`.
+- With reduced motion, nothing slides.
+- Light only. Dark is DE-19.
+- Interval names and "not sure" on the chord screen are drawn ahead of the engine. Until phase 3, show only what the engine knows today and never invent notes.
 
 ## Output
 
-One approved screen in three states (waiting, off pitch, in tune), then tokens, then `docs/briefs/03-ui.md`.
+Dee's yes on `direction.html`, then `docs/briefs/03-ui.md`.
