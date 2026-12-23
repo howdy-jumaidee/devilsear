@@ -21,6 +21,14 @@ function pluck(f0: number, decayT60: number, noise = 0.04, len = 8192): Float32A
   return buf;
 }
 
+// The buffer about 93 ms after a pluck: silence in the older half, the pluck in
+// the newest half, which is the half the engine reads.
+function justPlucked(f0: number, decayT60: number): Float32Array {
+  const buf = new Float32Array(8192);
+  buf.set(pluck(f0, decayT60, 0.04, 4096), 4096);
+  return buf;
+}
+
 function whiteNoise(rms: number, len = 8192): Float32Array {
   const buf = new Float32Array(len);
   for (let i = 0; i < len; i++) buf[i] = rms * (Math.random() * 2 - 1) * Math.sqrt(3);
@@ -39,7 +47,7 @@ const STRINGS: { name: string; freq: number; decay: number }[] = [
 
 test("detects every open string to the correct pitch", () => {
   for (const s of STRINGS) {
-    const { freq } = autoCorrelate(pluck(s.freq, s.decay), SR);
+    const { freq } = autoCorrelate(justPlucked(s.freq, s.decay), SR);
     const cents = 1200 * Math.log2(freq / s.freq);
     expect(Math.abs(cents)).toBeLessThan(40); // same note, no octave error
     expect(freqToNote(freq).name).toBe(freqToNote(s.freq).name);
@@ -51,7 +59,7 @@ test("clarity gate accepts every open string, including a fast-decay low E", () 
   // than the higher strings, yet it is a perfectly valid, correctly-detected
   // note and must clear the gate.
   for (const s of STRINGS) {
-    const { freq, clarity } = autoCorrelate(pluck(s.freq, s.decay), SR);
+    const { freq, clarity } = autoCorrelate(justPlucked(s.freq, s.decay), SR);
     expect(freq).toBeGreaterThan(0);
     expect(clarity).toBeGreaterThanOrEqual(CLARITY_MIN);
   }
@@ -65,8 +73,23 @@ test("clarity gate still rejects broadband noise", () => {
 });
 
 test("legitimate low-E clarity sits far above the noise floor", () => {
-  const lowE = autoCorrelate(pluck(82.41, 0.35), SR).clarity;
+  const lowE = autoCorrelate(justPlucked(82.41, 0.35), SR).clarity;
   const noise = autoCorrelate(whiteNoise(0.15), SR).clarity;
   // There must be a wide, unambiguous corridor between the two.
   expect(lowE - noise).toBeGreaterThan(0.5);
+});
+
+test("reads the newest sound in the buffer, not the oldest", () => {
+  // The player has just gone from A2 to D3: the older half of the buffer still
+  // holds A2, the newer half is all D3. The answer has to be D3 (DE-22).
+  const buf = new Float32Array(8192);
+  buf.set(pluck(110, 0.4, 0.04, 4096), 0);
+  buf.set(pluck(146.83, 0.45, 0.04, 4096), 4096);
+  expect(freqToNote(autoCorrelate(buf, SR).freq).name).toBe("D");
+});
+
+test("a string that has just gone quiet reads as nothing at once", () => {
+  const buf = new Float32Array(8192);
+  buf.set(pluck(110, 0.4, 0.04, 4096), 0);
+  expect(autoCorrelate(buf, SR).freq).toBe(-1);
 });
