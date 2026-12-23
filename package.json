@@ -11,7 +11,8 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "test": "bun test src",
+    "score": "bun scripts/score/index.ts",
+    "test": "bun test src scripts",
     "typecheck": "tsc --noEmit",
     "check": "bun run lint && bun run typecheck && bun run test && bun run build"
   },

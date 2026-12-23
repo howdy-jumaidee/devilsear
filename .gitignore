@@ -32,3 +32,7 @@ dist-ssr
 *.sw?
 
 .vercel
+
+# Local test recordings and saved score runs (audio never leaves this machine)
+recordings/*
+!recordings/README.md
