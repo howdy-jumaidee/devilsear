@@ -6,18 +6,18 @@ type AppShellProps = {
   note: ReactNode;
   card: ReactNode;
   bar: ReactNode;
-  warm: boolean;
+  tuned: boolean;
 };
 
 /**
  * One markup for phone and browser, like .app and .in in the drawing.
- * The grid, the container query and the warm wash live in styles.css
+ * The grid, the container query and the in tune wash live in styles.css
  * (.shell, .shell-grid, .shell-wash); the body gradient is the background.
  */
-export function AppShell({ top, say, note, card, bar, warm }: AppShellProps) {
+export function AppShell({ top, say, note, card, bar, tuned }: AppShellProps) {
   return (
     <div className="shell min-h-dvh">
-      <div aria-hidden="true" className={warm ? "shell-wash is-on" : "shell-wash"} />
+      <div aria-hidden="true" className={tuned ? "shell-wash is-on" : "shell-wash"} />
       <main className="shell-grid min-h-dvh">
         <h1 className="sr-only">Devil's Ear</h1>
         <div className="[grid-area:top]">{top}</div>

@@ -115,7 +115,7 @@ function DevilsEarTuner() {
 
   return (
     <AppShell
-      warm={mode === "tuner" && inTune}
+      tuned={mode === "tuner" && inTune}
       top={
         mode === "tuner" ? (
           <TopBar value={presetId} onChange={setPresetId} />
