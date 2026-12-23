@@ -16,7 +16,6 @@ Size: S is under an hour of agent work, M is one session, L should be split. Who
 
 | ID | Task | Done when | Who | Size |
 |---|---|---|---|---|
-| DE-10 | Design direction, `briefs/02` | Dee approves one screen: waiting, off pitch, in tune | Dee, Opus | M |
 | DE-11 | Tokens: colour, type, spacing | No raw colours left in components, old aliases gone | Mistral | S |
 | DE-12 | Split `routes/index.tsx` into components | Same behaviour, no file over 250 lines | Neon | M |
 | DE-13 | Tuner screen | Matches the approved design, readable from a metre away | Mistral | M |
@@ -62,4 +61,5 @@ Size: S is under an hour of agent work, M is one session, L should be split. Who
 | ID | Task | Date |
 |---|---|---|
 | DE-01 | Disconnect GitHub in Lovable, then merge | 23 Dec 2026 |
+| DE-10 | Design direction, `briefs/02`, approved drawing in `docs/design/direction.html` | 23 Dec 2026 |
 | DE-00 | Remove Lovable from code and build, `briefs/01` | 23 Dec 2026 |
