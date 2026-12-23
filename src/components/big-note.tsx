@@ -1,0 +1,37 @@
+type BigNoteProps = {
+  name: string | null;
+  octave: number | null;
+  inTune: boolean;
+};
+
+/**
+ * The note name and its octave sub, like .note in the drawing. Ink, red when
+ * in tune. With no note, the three dot SVG at 16 percent ink.
+ */
+export function BigNote({ name, octave, inTune }: BigNoteProps) {
+  return (
+    <div
+      className={[
+        "flex items-baseline text-[210px] leading-[0.9] font-[350] tracking-[-0.06em] whitespace-nowrap transition-colors duration-200 ease-[var(--ease-out)] @min-[760px]:text-[400px]",
+        inTune ? "text-red" : "text-ink",
+      ].join(" ")}
+    >
+      {name == null ? (
+        <svg viewBox="0 0 120 40" aria-hidden="true" className="w-[120px] fill-ink/16">
+          <circle cx="20" cy="20" r="7" />
+          <circle cx="60" cy="20" r="7" />
+          <circle cx="100" cy="20" r="7" />
+        </svg>
+      ) : (
+        <>
+          {name}
+          {octave != null && (
+            <sub className="ml-[0.3em] align-baseline text-[0.15em] leading-none font-normal tracking-normal text-quiet">
+              {octave}
+            </sub>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

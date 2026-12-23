@@ -1,13 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+import { AppShell } from "../components/app-shell";
+import { BigNote } from "../components/big-note";
+import { BottomBar } from "../components/bottom-bar";
 import { ChordPanel } from "../components/chord-panel";
-import { Footer } from "../components/footer";
-import { Header } from "../components/header";
-import { ModeTabs } from "../components/mode-tabs";
 import { NotePanel } from "../components/note-panel";
-import { StartCard } from "../components/start-card";
-import { TunerPanel } from "../components/tuner-panel";
+import { StatusLine } from "../components/status-line";
+import { TopBar } from "../components/top-bar";
+import { TunerCard } from "../components/tuner-card";
 import { useListener } from "../hooks/use-listener";
+import { useTunerReading, type TunerReading } from "../hooks/use-tuner-reading";
 import { PRESETS, type Mode } from "../lib/presets";
 
 export const Route = createFileRoute("/")({
@@ -24,64 +26,68 @@ export const Route = createFileRoute("/")({
   }),
 });
 
+/** The status words, same as the drawing's tuner(). */
+function tunerWords(reading: TunerReading, running: boolean, paused: boolean) {
+  if (!running) return { say: "Ready", sub: "Tap the microphone to start" };
+  if (paused) return { say: "Resting", sub: "Play to wake it" };
+  if (reading.state === "idle" || reading.cents == null) {
+    return { say: "Ready", sub: "Play a string" };
+  }
+  if (reading.state === "in") return { say: "In tune", sub: "Leave it there" };
+  const flat = reading.cents < 0;
+  if (Math.abs(reading.cents) > 15) {
+    return flat ? { say: "Flat", sub: "Tune up" } : { say: "Sharp", sub: "Tune down" };
+  }
+  return flat
+    ? { say: "A little flat", sub: "Tune up" }
+    : { say: "A little sharp", sub: "Tune down" };
+}
+
 function DevilsEarTuner() {
   const [mode, setMode] = useState<Mode>("tuner");
   const { running, paused, error, pitch, heldNote, chord, start, stop } = useListener(mode);
   const [presetId, setPresetId] = useState<string>("standard");
   const preset = useMemo(() => PRESETS.find((p) => p.id === presetId)!, [presetId]);
+  const reading = useTunerReading(pitch, preset);
+  const words = tunerWords(reading, running, paused);
+  const inTune = reading.state === "in";
 
   return (
-    <div className="min-h-screen">
-      <div className="mx-auto max-w-3xl px-4 py-6 sm:py-8">
-        <Header />
-
-        <ModeTabs mode={mode} onChange={setMode} />
-
-        <main className="mt-5">
-          {error && (
-            <div
-              role="alert"
-              className="mb-5 rounded-md border border-red/40 bg-red/10 p-4 text-sm text-red"
-            >
-              <strong className="block font-sans text-base tracking-wide">Can't hear you.</strong>
-              <span className="mt-1 block text-ink/80">{error}</span>
-            </div>
-          )}
-
-          {!running ? (
-            <StartCard onStart={start} />
-          ) : (
-            <>
-              {mode === "tuner" && (
-                <TunerPanel pitch={pitch} preset={preset} onPresetChange={setPresetId} />
-              )}
-              {mode === "note" && <NotePanel pitch={pitch} held={heldNote} />}
-              {mode === "chord" && <ChordPanel chord={chord} />}
-
-              {paused && (
-                <p
-                  role="status"
-                  aria-live="polite"
-                  className="mt-3 text-center font-sans text-xs uppercase tracking-[0.3em] text-quiet/70"
-                >
-                  Resting — play to wake
-                </p>
-              )}
-
-              <div className="mt-5 flex justify-center">
-                <button
-                  onClick={stop}
-                  className="rounded-sm border border-quiet/50 bg-transparent px-4 py-2 font-sans text-sm text-quiet transition-colors hover:bg-quiet/10"
-                >
-                  Stop listening
-                </button>
-              </div>
-            </>
-          )}
-        </main>
-
-        <Footer />
-      </div>
-    </div>
+    <AppShell
+      warm={mode === "tuner" && inTune}
+      top={<TopBar value={presetId} onChange={setPresetId} />}
+      say={
+        error ? (
+          <div
+            role="alert"
+            className="mt-[34px] rounded-md border border-red/40 bg-red/10 p-4 text-sm text-red"
+          >
+            <strong className="block font-sans text-base tracking-wide">Can't hear you.</strong>
+            <span className="mt-1 block text-ink/80">{error}</span>
+          </div>
+        ) : mode === "tuner" ? (
+          <StatusLine say={words.say} sub={words.sub} />
+        ) : null
+      }
+      note={
+        mode === "tuner" ? (
+          <BigNote name={reading.name} octave={reading.octave} inTune={inTune} />
+        ) : mode === "note" ? (
+          <NotePanel pitch={pitch} held={heldNote} />
+        ) : (
+          <ChordPanel chord={chord} />
+        )
+      }
+      card={mode === "tuner" ? <TunerCard reading={reading} preset={preset} /> : null}
+      bar={
+        <BottomBar
+          mode={mode}
+          onModeChange={setMode}
+          running={running}
+          onStart={start}
+          onStop={stop}
+        />
+      }
+    />
   );
 }

@@ -14,7 +14,6 @@ Size: S is under an hour of agent work, M is one session, L should be split. Who
 
 | ID | Task | Done when | Who | Size |
 |---|---|---|---|---|
-| DE-13 | Tuner screen | Matches the approved design, readable from a metre away | Mistral | M |
 | DE-14 | Live meter | Smooth on a mid range phone, no React render per frame | Neon | M |
 | DE-15 | Note and chord screens | Match the approved design | Mistral | M |
 | DE-16 | Start, blocked mic, no mic and error screens | Each says what happened and what to do | Mistral | S |
@@ -77,6 +76,7 @@ Starts when the new UI is done. The repo is already public, but without a licenc
 | ID | Task | Date |
 |---|---|---|
 | DE-01 | Disconnect GitHub in Lovable, then merge | 23 Dec 2026 |
+| DE-13 | Tuner screen | 23 Dec 2026 |
 | DE-12 | Split `routes/index.tsx` into components | 23 Dec 2026 |
 | DE-11 | Tokens: colour, type, spacing | 23 Dec 2026 |
 | DE-10 | Design direction, `briefs/02`, approved drawing in `docs/design/direction.html` | 23 Dec 2026 |

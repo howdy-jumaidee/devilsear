@@ -5,7 +5,7 @@ export type Preset = { id: string; name: string; strings: { label: string; midi:
 export const PRESETS: Preset[] = [
   {
     id: "standard",
-    name: "Standard",
+    name: "Standard tuning",
     strings: [
       { label: "E", midi: 40 },
       { label: "A", midi: 45 },

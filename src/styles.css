@@ -25,10 +25,15 @@
   --color-warm-top: var(--warm-top);
   --color-warm-mid: var(--warm-mid);
   --color-warm-low: var(--warm-low);
+  --color-paper: var(--paper);
 
   --font-sans: "Geist", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --shadow-card: 0 1px 2px rgba(17, 17, 19, 0.04), 0 18px 40px rgba(17, 17, 19, 0.07);
+  --shadow-tab: 0 1px 4px rgba(17, 17, 19, 0.12);
+  --shadow-key: 0 1px 3px rgba(17, 17, 19, 0.14);
+  --shadow-dot: 0 4px 12px rgba(17, 17, 19, 0.25);
+  --shadow-dot-on: 0 4px 14px rgba(218, 65, 67, 0.4);
   --radius-card: 26px;
 }
 
@@ -50,8 +55,13 @@
   --warm-top: #e3c9c9;
   --warm-mid: #f1e4e3;
   --warm-low: #f7f3f3;
+  --paper: #fff;
 
   --shadow-card: 0 1px 2px rgba(17, 17, 19, 0.04), 0 18px 40px rgba(17, 17, 19, 0.07);
+  --shadow-tab: 0 1px 4px rgba(17, 17, 19, 0.12);
+  --shadow-key: 0 1px 3px rgba(17, 17, 19, 0.14);
+  --shadow-dot: 0 4px 12px rgba(17, 17, 19, 0.25);
+  --shadow-dot-on: 0 4px 14px rgba(218, 65, 67, 0.4);
   --ease-out: cubic-bezier(0.2, 0, 0, 1);
   --radius-card: 26px;
   --font-sans: "Geist", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
@@ -142,5 +152,73 @@
   * {
     transition-duration: 0.001ms !important;
     animation-duration: 0.001ms !important;
+  }
+}
+
+/* App shell and card, from docs/design/direction.html. The shell root is the
+   query container, so one markup serves a phone frame and a browser window. */
+@layer components {
+  .shell {
+    container-type: inline-size;
+    position: relative;
+    isolation: isolate;
+  }
+
+  /* Warm wash behind everything, fades in when the tuner is in tune. */
+  .shell-wash {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.25s var(--ease-out);
+    background: linear-gradient(180deg, var(--warm-top), var(--warm-mid) 42%, var(--warm-low));
+  }
+
+  .shell-wash.is-on {
+    opacity: 1;
+  }
+
+  .shell-grid {
+    position: relative;
+    display: grid;
+    padding: 26px 20px 20px;
+    grid-template-rows: auto auto 1fr auto auto;
+    grid-template-columns: 100%;
+    grid-template-areas: "top" "say" "note" "card" "bar";
+  }
+
+  /* Frosted card. Solid where backdrop-filter is missing, see @supports below.
+     The -webkit- copy sits in its own @supports rule because the build
+     minifier keeps only the last of two identical prefixed declarations. */
+  .card-glass {
+    background: var(--glass);
+    border-radius: var(--radius-card);
+    box-shadow:
+      inset 0 0 0 1px var(--edge),
+      var(--shadow-card);
+    backdrop-filter: blur(24px) saturate(1.3);
+  }
+
+  @supports (-webkit-backdrop-filter: blur(1px)) {
+    .card-glass {
+      -webkit-backdrop-filter: blur(24px) saturate(1.3);
+    }
+  }
+
+  @container (min-width: 760px) {
+    .shell-grid {
+      padding: 34px 44px;
+      column-gap: 40px;
+      grid-template-rows: auto 1fr auto auto;
+      grid-template-columns: minmax(340px, 400px) 1fr;
+      grid-template-areas: "top top" "say note" "card note" "bar bar";
+    }
+  }
+
+  @supports not (backdrop-filter: blur(1px)) {
+    .card-glass {
+      background: var(--glass-solid);
+    }
   }
 }
