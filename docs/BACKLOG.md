@@ -28,8 +28,8 @@ Dee said go on 23 December 2026.
 | DE-24b | Chords, group 2 | 9ths, 11ths, 13ths, m7b5, dim7, mMaj7. Group 1 does not get worse | Neon | L |
 | DE-24c | Bass note and twin names | Shows C/G, and shows both names when two chords share the same notes | Neon | M |
 | DE-24d | Full range | Single notes right along the whole neck and on piano, A0 to C8. Today the engine stops at 40 and 2000 Hz | Neon | M |
-| DE-25 | Wait for the strum to settle | No wrong chord flashes in the first moments | Neon | M |
-| DE-26 | Honest confidence | Wrong answers are shown as unsure | Neon | M |
+| DE-25 | Wait for the strum to settle. Built, draft pull request, waits for DE-20 | No wrong chord flashes in the first moments | Neon | M |
+| DE-26 | Honest confidence. Built, draft pull request, waits for DE-20 | Wrong answers are shown as unsure | Neon | M |
 | DE-27 | Tighter in tune window | 3 cents either way, steady on a held string | Neon | S |
 | DE-28 | Wrong single notes | Every wrong note in the recordings explained and fixed. Lead from 23 Dec, fixed in the listener: going straight from one note to the next, the held name stayed on the semitone the glide passed first. Test tones: 3 of 5 note changes wrong before, 5 of 5 right after. Still to check on real recordings. A short glide can still leave one passing pill in the history. | Neon | M |
 | DE-29 | Move detection off the main thread | No dropped frames on a phone | Neon | M |
