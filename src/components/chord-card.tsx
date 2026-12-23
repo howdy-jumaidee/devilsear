@@ -1,7 +1,7 @@
 import { parseChord } from "../lib/note-words";
 
 /** Below this confidence the engine is not sure, and no chord name is shown. */
-export const CHORD_CONFIDENCE_THRESHOLD = 0.6;
+export const CHORD_CONFIDENCE_THRESHOLD = 0.55;
 
 /**
  * The chord card, like .list in the drawing. A confident chord gets its short

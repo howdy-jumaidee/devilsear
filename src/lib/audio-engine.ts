@@ -142,157 +142,60 @@ export function computeChroma(
   return chroma;
 }
 
-// Chord templates, kept tight (maj / min / dom7) until DE-24 adds more types.
-// Essential tones are the notes that must be audible for the chord to count as
-// complete; on guitar a dominant seventh often omits its fifth, so only root,
-// major third and minor seventh are required for "7".
-const TEMPLATES: { name: string; intervals: number[]; essential: number[] }[] = [
-  { name: "maj", intervals: [0, 4, 7], essential: [0, 4, 7] },
-  { name: "min", intervals: [0, 3, 7], essential: [0, 3, 7] },
-  { name: "7", intervals: [0, 4, 7, 10], essential: [0, 4, 10] },
+// Chord templates — kept tight (maj / min / dom7) to avoid over-guessing.
+const TEMPLATES: { name: string; intervals: number[] }[] = [
+  { name: "maj", intervals: [0, 4, 7] },
+  { name: "min", intervals: [0, 3, 7] },
+  { name: "7", intervals: [0, 4, 7, 10] },
 ];
-
-// A Blackman window (alpha 0.16) leaks into bins +-1 at 0.25 / 0.42 (~0.60)
-// of the peak. On low guitar strings one bin (~5.4 Hz) is close to one
-// semitone, so every strong note bleeds symmetrically into its two neighbours.
-const BLACKMAN_SIDELOBE_RATIO = 0.6;
-// A chord tone at or above one quarter of the loudest pitch class counts as
-// clearly audible; below it, the chord looks incomplete (e.g. a power chord).
-const TONE_PRESENT_FLOOR = 0.25;
-// Lead in complete fit over the best non subset rival needed for full
-// confidence; when two chords fit equally well (e.g. C and Em inside Cmaj7),
-// confidence drops to RIVAL_TIE_FLOOR.
-const RIVAL_MARGIN_CLEAR = 0.35;
-const RIVAL_TIE_FLOOR = 0.3;
 
 function buildTemplate(intervals: number[], root: number): number[] {
   const v = new Array(12).fill(0);
+  // Weight the root heaviest so Cmaj isn't confused with Am7.
   for (let i = 0; i < intervals.length; i++) {
-    v[(root + intervals[i]) % 12] = 1;
+    const interval = intervals[i];
+    v[(root + interval) % 12] = i === 0 ? 1.4 : 1;
   }
   const norm = Math.sqrt(v.reduce((s, x) => s + x * x, 0));
   return v.map((x) => x / norm);
 }
 
-const ALL_TEMPLATES: {
-  label: string;
-  root: number;
-  type: string;
-  essential: number[];
-  inChord: boolean[];
-  vec: number[];
-}[] = [];
+const ALL_TEMPLATES: { label: string; vec: number[] }[] = [];
 for (let root = 0; root < 12; root++) {
   for (const t of TEMPLATES) {
-    const inChord = new Array<boolean>(12).fill(false);
-    for (const iv of t.intervals) inChord[(root + iv) % 12] = true;
     ALL_TEMPLATES.push({
       label: `${NOTE_NAMES[root]}${t.name === "maj" ? "" : t.name}`,
-      root,
-      type: t.name,
-      essential: t.essential.map((iv) => (root + iv) % 12),
-      inChord,
       vec: buildTemplate(t.intervals, root),
     });
   }
 }
 
-const cleanScratch = new Float64Array(12);
-const bleedScratch = new Float64Array(12);
-const completeFitScratch = new Float64Array(ALL_TEMPLATES.length);
-
 export function bestChord(chroma: number[]): { label: string; confidence: number } | null {
-  let rawNormSq = 0;
-  for (let i = 0; i < 12; i++) rawNormSq += chroma[i] * chroma[i];
-  if (Math.sqrt(rawNormSq) < 0.01) return null;
-
-  // Subtract symmetric side lobe bleed around each local peak. Because no
-  // major, minor or dominant seventh chord has two adjacent semitones, a real
-  // chord tone is never cancelled by its neighbour's bleed.
-  bleedScratch.fill(0);
-  for (let i = 0; i < 12; i++) {
-    const prev = (i + 11) % 12;
-    const next = (i + 1) % 12;
-    const center = chroma[i];
-    const left = chroma[prev];
-    const right = chroma[next];
-    if (center > left && center > right) {
-      const bleed = Math.min(left, right, center * BLACKMAN_SIDELOBE_RATIO);
-      if (bleed > bleedScratch[prev]) bleedScratch[prev] = bleed;
-      if (bleed > bleedScratch[next]) bleedScratch[next] = bleed;
-    }
-  }
-
-  let peak = 0;
-  let normSq = 0;
-  for (let i = 0; i < 12; i++) {
-    const v = Math.max(0, chroma[i] - bleedScratch[i]);
-    cleanScratch[i] = v;
-    if (v > peak) peak = v;
-    normSq += v * v;
-  }
-  const norm = Math.sqrt(normSq);
-  if (norm < 0.01 || peak < 0.01) return null;
-
-  let bestIdx = -1;
-  let bestFit = -Infinity;
-
-  for (let ti = 0; ti < ALL_TEMPLATES.length; ti++) {
-    const t = ALL_TEMPLATES[ti];
+  const norm = Math.sqrt(chroma.reduce((s, x) => s + x * x, 0));
+  if (norm < 0.01) return null;
+  const c = chroma.map((x) => x / norm);
+  // Track the true top-two cosine scores in one pass. When a new best is
+  // found, demote the previous best to second so `second` is always the
+  // second-highest dot product across all templates.
+  let bestLabel = "";
+  let bestScore = -Infinity;
+  let secondScore = -Infinity;
+  for (const t of ALL_TEMPLATES) {
     let dot = 0;
-    let inEnergySq = 0;
-    let maxOutside = 0;
-    for (let i = 0; i < 12; i++) {
-      const v = cleanScratch[i];
-      dot += v * t.vec[i];
-      if (t.inChord[i]) {
-        inEnergySq += v * v;
-      } else {
-        const rel = v / peak;
-        if (rel > maxOutside) maxOutside = rel;
-      }
-    }
-    const cos = dot / norm;
-
-    let minTone = Infinity;
-    for (let i = 0; i < t.essential.length; i++) {
-      const rel = cleanScratch[t.essential[i]] / peak;
-      if (rel < minTone) minTone = rel;
-    }
-    const completeness = Math.min(1, minTone / TONE_PRESENT_FLOOR);
-    const completeFit = cos * completeness;
-    completeFitScratch[ti] = completeFit;
-
-    const inEnergyFraction = inEnergySq / normSq;
-    const outsideFit = Math.max(0, 1 - maxOutside * maxOutside);
-    const fit = completeFit * inEnergyFraction * outsideFit;
-
-    if (fit > bestFit) {
-      bestFit = fit;
-      bestIdx = ti;
+    for (let i = 0; i < 12; i++) dot += c[i] * t.vec[i];
+    if (dot > bestScore) {
+      secondScore = bestScore;
+      bestScore = dot;
+      bestLabel = t.label;
+    } else if (dot > secondScore) {
+      secondScore = dot;
     }
   }
-
-  if (bestIdx < 0 || bestFit <= 0) return null;
-
-  // Compare the winner's complete fit against the strongest non subset rival.
-  // Extended chords such as maj7, m7 and 6 contain two complete triads (e.g. C
-  // and Em inside Cmaj7), so a close rival lowers confidence. A dominant
-  // seventh naturally contains its own major triad, so skip that strict subset.
-  const best = ALL_TEMPLATES[bestIdx];
-  let rivalFit = 0;
-  for (let ti = 0; ti < ALL_TEMPLATES.length; ti++) {
-    if (ti === bestIdx) continue;
-    const t = ALL_TEMPLATES[ti];
-    if (best.type === "7" && t.type === "maj" && best.root === t.root) continue;
-    if (completeFitScratch[ti] > rivalFit) rivalFit = completeFitScratch[ti];
-  }
-
-  const margin = Math.max(0, completeFitScratch[bestIdx] - rivalFit);
-  const marginFactor =
-    RIVAL_TIE_FLOOR + (1 - RIVAL_TIE_FLOOR) * Math.min(1, margin / RIVAL_MARGIN_CLEAR);
-  const confidence = Math.max(0, Math.min(1, bestFit * marginFactor));
-  return { label: best.label, confidence };
+  if (bestScore < 0) return null;
+  const runnerUp = secondScore === -Infinity ? 0 : secondScore;
+  const margin = bestScore - runnerUp;
+  const confidence = Math.max(0, Math.min(1, bestScore * 0.6 + margin * 2.5));
+  return { label: bestLabel, confidence };
 }
 
 export class AudioEngine {
