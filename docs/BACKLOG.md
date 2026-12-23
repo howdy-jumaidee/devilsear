@@ -67,13 +67,13 @@ Starts when the new UI is done. The repo is already public, but without a licenc
 |---|---|---|---|---|
 | DE-40 | Remove unused code and packages | `use-mobile`, `utils`, `components.json`, zod and friends checked and gone | Mistral | S |
 | DE-41 | Clean up the first test | The string name check in `audio-engine.test.ts` has a leftover condition that does nothing | Mistral | S |
-| DE-42 | Listener bugs found in DE-12 | `start()` cannot leak a second mic stream, switching mode clears the old mode's state, the held note cannot drift far from its name. Rest of the list in the DE-12 commit | Neon | S |
 
 ## Done
 
 | ID | Task | Date |
 |---|---|---|
 | DE-01 | Disconnect GitHub in Lovable, then merge | 23 Dec 2026 |
+| DE-42 | Listener bugs from DE-12 | 23 Dec 2026 |
 | DE-18 | Host Geist ourselves, Google Fonts gone | 23 Dec 2026 |
 | DE-14 | Live meter | 23 Dec 2026 |
 | DE-13 | Tuner screen | 23 Dec 2026 |
