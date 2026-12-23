@@ -73,6 +73,7 @@ Starts when the new UI is done. The repo is already public, but without a licenc
 | DE-16 | Start, blocked mic, no mic and error screens | 23 Dec 2026 |
 | DE-15 | Note and chord screens | 23 Dec 2026 |
 | DE-51 | New README for GitHub | 23 Dec 2026 |
+| DE-43 | Tuning picker as a real menu | 23 Dec 2026 |
 | DE-42 | Listener bugs from DE-12 | 23 Dec 2026 |
 | DE-18 | Host Geist ourselves, Google Fonts gone | 23 Dec 2026 |
 | DE-14 | Live meter | 23 Dec 2026 |
