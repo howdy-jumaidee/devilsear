@@ -29,7 +29,22 @@ export function BigNote({ name, octave, inTune, size = "note" }: BigNoteProps) {
         </svg>
       ) : (
         <>
-          {name}
+          {/* Geist has no sharp or flat sign, so the fallback glyph is set
+              smaller, lighter and raised, like a written accidental. */}
+          <span>
+            {name.split(/([♯♭])/).map((part, i) =>
+              part === "♯" || part === "♭" ? (
+                <span
+                  key={i}
+                  className="relative -top-[0.62em] ml-[0.02em] text-[0.5em] font-[300] tracking-normal"
+                >
+                  {part}
+                </span>
+              ) : (
+                part
+              ),
+            )}
+          </span>
           {octave != null && (
             <sub className="ml-[0.3em] align-baseline text-[0.15em] leading-none font-normal tracking-normal text-quiet">
               {octave}

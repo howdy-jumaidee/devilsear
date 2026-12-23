@@ -31,7 +31,7 @@ Size: S is under an hour of agent work, M is one session, L should be split. Who
 | DE-25 | Wait for the strum to settle | No wrong chord flashes in the first moments | Neon | M |
 | DE-26 | Honest confidence | Wrong answers are shown as unsure | Neon | M |
 | DE-27 | Tighter in tune window | 3 cents either way, steady on a held string | Neon | S |
-| DE-28 | Wrong single notes | Every wrong note in the recordings explained and fixed | Neon | M |
+| DE-28 | Wrong single notes | Every wrong note in the recordings explained and fixed. Lead from 23 Dec: in note mode, going straight from one note to the next, the held note locks a semitone low (the smoothing glide meets the pinned name). After a pause it is right. Seen with test tones, not yet on recordings. | Neon | M |
 | DE-29 | Move detection off the main thread | No dropped frames on a phone | Neon | M |
 
 ## Phase 4: Ready for everyone learning by ear
