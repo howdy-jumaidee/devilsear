@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { freqToNote, noteToFreq, NOTE_NAMES } from "../lib/audio-engine";
+import { A4_DEFAULT, clampA4, toA440 } from "../lib/concert-pitch";
 import type { Preset } from "../lib/presets";
 import type { PitchStore } from "./use-listener";
 
@@ -76,8 +77,10 @@ function fineEqual(a: TunerFine, b: TunerFine): boolean {
 export function createTunerTracker(
   initialPreset: Preset,
   onCoarseChange: (next: TunerCoarse) => void,
+  initialA4: number = A4_DEFAULT,
 ) {
   let preset = initialPreset;
+  let a4 = clampA4(initialA4);
   let lock: number | null = null;
   let history: number[] = [];
   let coarse: TunerCoarse = IDLE_COARSE;
@@ -119,12 +122,27 @@ export function createTunerTracker(
     return true;
   };
 
+  const setA4 = (nextA4: number): boolean => {
+    const clamped = clampA4(nextA4);
+    if (clamped === a4) return false;
+    a4 = clamped;
+    // A new concert pitch changes every cents reading, so the median history
+    // is meaningless and starts clean. The string lock stays: the player is
+    // still tuning the same string.
+    history = [];
+    return true;
+  };
+
   const update = (pitch: number) => {
-    const detected = pitch > 0 ? freqToNote(pitch) : null;
+    // The engine counts in A440. Scale the real frequency to A440 before the
+    // note and the cents are worked out, so a real 442 Hz at concert pitch
+    // 442 reads as A4 in tune. The Hz on screen stays the real frequency.
+    const scaled = pitch > 0 ? toA440(pitch, a4) : pitch;
+    const detected = scaled > 0 ? freqToNote(scaled) : null;
 
     // Hysteresis: keep the previously locked target unless another string is
-    // clearly closer (by > ~1.5 semitones margin), so a string being tuned far
-    // from pitch doesn't flip mid-tune to a neighbor.
+    // clearly closer, so a string being tuned far from pitch doesn't flip
+    // mid-tune to a neighbor.
     let targetMidi: number | null = null;
     if (detected) {
       if (preset.id === "chroma" || preset.strings.length === 0) {
@@ -147,8 +165,15 @@ export function createTunerTracker(
           targetMidi = nearest.midi;
         } else {
           const lockedDist = Math.abs(detectedPos - locked);
+          // The margin is half the distance between the locked string and the
+          // nearest one, never more than 1.5 semitones. Close neighbours need
+          // a smaller margin: in DADGAD the G and A strings are two semitones
+          // apart, and with the old flat 1.5 margin an A string 30 cents flat
+          // would keep reading as G, sharp, with advice to tune down. Strings
+          // three or more apart keep the old 1.5 semitone margin.
+          const margin = Math.min(1.5, Math.abs(locked - nearest.midi) / 2);
           // Switch only if the new candidate is clearly closer.
-          if (lockedDist - nearestDist > 1.5) {
+          if (lockedDist - nearestDist > margin) {
             lock = nearest.midi;
             targetMidi = nearest.midi;
           } else {
@@ -172,7 +197,7 @@ export function createTunerTracker(
     // Light median-of-3 on cents to reject single-frame outliers.
     let cents: number | null = null;
     if (targetMidi != null) {
-      const rawCents = 1200 * Math.log2(pitch / noteToFreq(targetMidi));
+      const rawCents = 1200 * Math.log2(scaled / noteToFreq(targetMidi));
       history.push(rawCents);
       if (history.length > 3) history.shift();
       cents = Math.max(-50, Math.min(50, Math.round(median(history))));
@@ -189,7 +214,7 @@ export function createTunerTracker(
     });
   };
 
-  return { fineStore, setPreset, update };
+  return { fineStore, setPreset, setA4, update };
 }
 
 /**
@@ -197,15 +222,22 @@ export function createTunerTracker(
  * only when coarse words or colours change; fine cents and Hz flow through
  * `reading.fine` straight to the meter DOM.
  */
-export function useTunerReading(pitchStore: PitchStore, preset: Preset): TunerReading {
+export function useTunerReading(
+  pitchStore: PitchStore,
+  preset: Preset,
+  a4: number = A4_DEFAULT,
+): TunerReading {
   const [coarse, setCoarse] = useState<TunerCoarse>(IDLE_COARSE);
-  const [tracker] = useState(() => createTunerTracker(preset, setCoarse));
+  const [tracker] = useState(() => createTunerTracker(preset, setCoarse, a4));
   const lastPitchRef = useRef<number>(-1);
 
   useEffect(() => {
     const presetChanged = tracker.setPreset(preset);
+    // A new concert pitch re-reads the current pitch at once, with a clean
+    // history and the string lock kept.
+    const a4Changed = tracker.setA4(a4);
     const currentPitch = pitchStore.get();
-    if (presetChanged || currentPitch !== lastPitchRef.current) {
+    if (presetChanged || a4Changed || currentPitch !== lastPitchRef.current) {
       lastPitchRef.current = currentPitch;
       tracker.update(currentPitch);
     }
@@ -213,7 +245,7 @@ export function useTunerReading(pitchStore: PitchStore, preset: Preset): TunerRe
       lastPitchRef.current = nextPitch;
       tracker.update(nextPitch);
     });
-  }, [pitchStore, preset, tracker]);
+  }, [pitchStore, preset, a4, tracker]);
 
   return useMemo<TunerReading>(() => ({ ...coarse, fine: tracker.fineStore }), [coarse, tracker]);
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { TunerFine, TunerReading } from "../hooks/use-tuner-reading";
 import { NOTE_NAMES } from "../lib/audio-engine";
+import { noteWords } from "../lib/note-words";
 import type { Preset } from "../lib/presets";
 import { playReferenceTone } from "../lib/reference-tone";
 import { StrobeMeter } from "./strobe-meter";
@@ -11,12 +12,21 @@ const STROBE_STORAGE_KEY = "devilsear.strobe";
  * The frosted meter card, like .meter in the drawing: cents and Hz, the rail
  * with its centre tick and dot (or the optional strobe view), then the string
  * keys of the preset. The locked target string is filled, green when in tune.
- * Chromatic has no keys.
+ * Chromatic has no keys. A key plays its reference tone at the chosen concert
+ * pitch (a4).
  *
  * Fine meter updates (dot position, cents text, Hz text) write straight to
  * the DOM via refs on each pitch frame, avoiding React re-renders.
  */
-export function TunerCard({ reading, preset }: { reading: TunerReading; preset: Preset }) {
+export function TunerCard({
+  reading,
+  preset,
+  a4,
+}: {
+  reading: TunerReading;
+  preset: Preset;
+  a4: number;
+}) {
   const { state, targetMidi, fine } = reading;
   const idle = state === "idle";
   const inTune = state === "in";
@@ -139,12 +149,15 @@ export function TunerCard({ reading, preset }: { reading: TunerReading; preset: 
           {preset.strings.map((s, i) => {
             const hit = !idle && targetMidi === s.midi;
             const octave = Math.floor(s.midi / 12) - 1;
+            // The spoken name follows the preset: a flats tuning (Half step
+            // down) says "E flat", the others say the engine's sharp name.
+            const words = noteWords(NOTE_NAMES[((s.midi % 12) + 12) % 12], preset.flats);
             return (
               <button
                 key={i}
                 type="button"
-                aria-label={`Play ${NOTE_NAMES[s.midi % 12]}${octave}`}
-                onClick={() => playReferenceTone(s.midi)}
+                aria-label={`Play ${words ? words.spoken : s.label} ${octave}`}
+                onClick={() => playReferenceTone(s.midi, a4)}
                 className={[
                   "h-[32px] w-[32px] cursor-pointer rounded-full text-center text-[14px] leading-[32px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
                   hit

@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AppShell } from "../components/app-shell";
 import { BigNote } from "../components/big-note";
 import { BottomBar } from "../components/bottom-bar";
@@ -12,6 +12,7 @@ import { TunerCard } from "../components/tuner-card";
 import { useListener } from "../hooks/use-listener";
 import { useTunerReading, type TunerReading } from "../hooks/use-tuner-reading";
 import { NOTE_NAMES } from "../lib/audio-engine";
+import { A4_DEFAULT, clampA4, loadA4, saveA4 } from "../lib/concert-pitch";
 import { noteWords, parseChord } from "../lib/note-words";
 import { PRESETS, type Mode } from "../lib/presets";
 
@@ -70,10 +71,24 @@ function chordStatus(chord: { label: string; confidence: number } | null, runnin
 
 function DevilsEarTuner() {
   const [mode, setMode] = useState<Mode>("tuner");
-  const { running, paused, error, pitchStore, heldNote, chord, start, stop } = useListener(mode);
   const [presetId, setPresetId] = useState<string>("standard");
+  // Concert pitch starts at 440 and storage is read in an effect, so the
+  // server-rendered HTML matches the first client render.
+  const [a4, setA4] = useState<number>(A4_DEFAULT);
+  useEffect(() => {
+    setA4(loadA4());
+  }, []);
+  const changeA4 = (n: number) => {
+    const next = clampA4(n);
+    setA4(next);
+    saveA4(next);
+  };
+  const { running, paused, error, pitchStore, heldNote, chord, start, stop } = useListener(
+    mode,
+    a4,
+  );
   const preset = useMemo(() => PRESETS.find((p) => p.id === presetId)!, [presetId]);
-  const reading = useTunerReading(pitchStore, preset);
+  const reading = useTunerReading(pitchStore, preset, a4);
   const inTune = reading.state === "in";
 
   // The held note named for the screen: display name, octave, spoken words.
@@ -95,8 +110,9 @@ function DevilsEarTuner() {
     parsedChord != null && chord != null && chord.confidence >= CHORD_CONFIDENCE_THRESHOLD;
 
   // The tuner names come from the engine with a hash (C#). Show the sharp sign
-  // on screen and say "sharp" to a screen reader, not "pound".
-  const tunerNote = reading.name ? noteWords(reading.name) : null;
+  // on screen and say "sharp" to a screen reader, not "pound". A flats tuning
+  // (Half step down) shows and says the flat name instead.
+  const tunerNote = reading.name ? noteWords(reading.name, preset.flats) : null;
 
   // Read before the status words, so a screen reader hears which note too.
   const srLabel =
@@ -118,11 +134,11 @@ function DevilsEarTuner() {
       tuned={mode === "tuner" && inTune}
       top={
         mode === "tuner" ? (
-          <TopBar value={presetId} onChange={setPresetId} />
+          <TopBar value={presetId} onChange={setPresetId} a4={a4} onA4Change={changeA4} />
         ) : mode === "note" ? (
-          <TopBar label="Any instrument" />
+          <TopBar label="Any instrument" a4={a4} />
         ) : (
-          <TopBar label="Guitar and piano" />
+          <TopBar label="Guitar and piano" a4={a4} />
         )
       }
       say={
@@ -155,7 +171,7 @@ function DevilsEarTuner() {
       }
       card={
         mode === "tuner" ? (
-          <TunerCard reading={reading} preset={preset} />
+          <TunerCard reading={reading} preset={preset} a4={a4} />
         ) : mode === "note" ? (
           <NoteCard pitchStore={pitchStore} held={held} />
         ) : (

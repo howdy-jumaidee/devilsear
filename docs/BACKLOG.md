@@ -15,7 +15,9 @@ Size: S is under an hour of agent work, M is one session, L should be split. Who
 |---|---|---|---|---|
 | DE-19 | Dark mode | Parked by Dee. Tokens in DE-11 should make it easy to add | Mistral | S |
 
-## Phase 3: An engine you can trust (parked)
+## Phase 3: An engine you can trust
+
+Dee said go on 23 December 2026.
 
 | ID | Task | Done when | Who | Size |
 |---|---|---|---|---|
@@ -37,8 +39,6 @@ Size: S is under an hour of agent work, M is one session, L should be split. Who
 
 | ID | Task | Done when | Who | Size |
 |---|---|---|---|---|
-| DE-31 | More tunings | Dee picks the list | Mistral | S |
-| DE-32 | Adjustable A4 | 430 to 450 Hz, remembered on the device | Mistral | S |
 | DE-34 | Decide on learning features | Dee decides if the app should help people practise by ear, for example hear it, guess it, then see the answer | Dee | S |
 | DE-33 | Link from the band site | Live on the Johnny Devils site | Dee | S |
 
@@ -76,6 +76,8 @@ Proposed by Opus, liked by Dee. DE-60 and DE-61 are done. DE-62 to DE-65 are eng
 | DE-17 | Accessibility pass | 23 Dec 2026 |
 | DE-16 | Start, blocked mic, no mic and error screens | 23 Dec 2026 |
 | DE-15 | Note and chord screens | 23 Dec 2026 |
+| DE-31 | More tunings: Half step down, Drop C, DADGAD, Open D | 23 Dec 2026 |
+| DE-32 | Adjustable A4, 430 to 450 Hz | 23 Dec 2026 |
 | DE-67 | The screen stays awake while the mic is on | 23 Dec 2026 |
 | DE-30 | Install on the home screen and work offline | 23 Dec 2026 |
 | DE-66 | The tuner no longer hears its own reference tone | 23 Dec 2026 |

@@ -44,7 +44,7 @@ Local Bun is 1.3.14, older than the one that wrote `bun.lock`. `bun install` rew
 ## Where things are
 
 - `docs/PRD.md`: what and why. Do not build what it does not cover without asking Dee.
-- `docs/ROADMAP.md`: the order. Phase 3 (engine) is parked until Dee says go.
+- `docs/ROADMAP.md`: the order. Phase 3 (engine) is open since 23 Dec 2026. An engine change not yet confirmed on Dee's recordings stays in a draft pull request.
 - `docs/BACKLOG.md`: every task with an ID. Put the ID in the commit message. Move finished tasks to Done in the same commit.
 - `docs/briefs/`: one file per task handed to an agent.
 

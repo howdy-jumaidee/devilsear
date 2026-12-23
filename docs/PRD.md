@@ -38,7 +38,8 @@ The typical moment: phone on a music stand, both hands on the instrument, a metr
 
 ### Tuner
 
-- Presets: Standard, Drop D, Open G, Chromatic
+- Presets: Standard, Half step down, Drop D, Drop C, DADGAD, Open D, Open G, Chromatic (DE-31)
+- A4 can be set from 430 to 450 Hz, for all three modes, and is remembered on the device (DE-32)
 - Shows the note, how far off it is and in which direction
 - Shows which string it thinks you are playing
 - Goes quiet when there is no clear note
@@ -102,3 +103,4 @@ Sound never leaves the device. On Vercel, the site counts visits with Vercel Ana
 4. A tool for Dee first, later for everyone learning theory by ear
 5. From the research round: reference tone (DE-60) and strobe view (DE-61) are in. Intonation check, strumming all strings and the engine tests (DE-62 to DE-65) wait for phase 3
 6. The screen stays awake while the mic is on (DE-67)
+7. More tunings and adjustable A4 (DE-31, DE-32). Phase 3 is open. An engine change that recordings from Dee have not confirmed waits in a draft pull request

@@ -326,6 +326,69 @@ describe("createListenerCore: note to note without a pause", () => {
   }
 });
 
+describe("createListenerCore: concert pitch", () => {
+  test("note mode at 450 names a real 450 Hz as A4 and holds the real frequency", () => {
+    const heldEvents: (HeldNote | null)[] = [];
+    const core = createListenerCore(
+      "note",
+      (n) => heldEvents.push(n),
+      () => {},
+      () => {},
+    );
+    core.resume(1000);
+
+    // A4 played at concert pitch 450 is a real 450 Hz. The engine counts in
+    // A440, so the step scales it before naming the note.
+    const a4 = makeSource(sineBuffer(450));
+    for (let i = 0; i < 10; i++) core.step(a4, "note", 1000 + i * 16, false, 450);
+
+    expect(heldEvents).toHaveLength(1);
+    expect(heldEvents[0]?.midi).toBe(69);
+    // The held frequency stays the real one, for the Hz on screen.
+    expect(Math.abs((heldEvents[0]?.freq ?? 0) - 450)).toBeLessThan(2);
+  });
+
+  test("chord mode at 450 finds C major played at concert pitch 450", () => {
+    const chordEvents: (ChordReading | null)[] = [];
+    const core = createListenerCore(
+      "chord",
+      () => {},
+      (c) => chordEvents.push(c),
+      () => {},
+    );
+    core.resume(1000);
+
+    // C major played at concert pitch 450: every note is 450/440 times its
+    // A440 frequency. The step scales the sample rate it hands to
+    // computeChroma, so every bin lands on the right pitch class.
+    const ratio = 450 / 440;
+    const cMaj = makeSource(
+      sineBuffer(261.63 * ratio, 0.2),
+      chordSpectrum([261.63 * ratio, 329.63 * ratio, 392.0 * ratio]),
+    );
+    for (let i = 0; i < 20; i++) core.step(cMaj, "chord", 1000 + i * 16, false, 450);
+
+    expect(chordEvents.at(-1)?.label).toBe("C");
+  });
+
+  test("at the default 440 nothing changes", () => {
+    const heldEvents: (HeldNote | null)[] = [];
+    const core = createListenerCore(
+      "note",
+      (n) => heldEvents.push(n),
+      () => {},
+      () => {},
+    );
+    core.resume(1000);
+
+    const a4 = makeSource(sineBuffer(440));
+    for (let i = 0; i < 10; i++) core.step(a4, "note", 1000 + i * 16);
+
+    expect(heldEvents).toHaveLength(1);
+    expect(heldEvents[0]?.midi).toBe(69);
+  });
+});
+
 describe("createListenerCore: the app's own reference tone", () => {
   // The same mix as playReferenceTone: a sine plus a quarter level triangle
   // one octave up. Heard through the mic it is a perfect reading of a string
