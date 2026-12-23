@@ -27,6 +27,10 @@ Parked until Dee says go. Real recordings, then a score, then fixes, chords firs
 
 Install on the home screen, works offline, more tunings, link from the band site.
 
+## After the new look: 5. Open source
+
+MIT licence, a new README and a clear way to help, above all with the sound engine. Starts when the UI is done. It can run before phase 3, but the scoring script and test sounds (DE-20, DE-21) come before we invite people to change the engine. Without them nobody can show that a change made it better.
+
 ## Done
 
 - [x] 23 Dec 2026: build, error reporting and share image no longer depend on Lovable

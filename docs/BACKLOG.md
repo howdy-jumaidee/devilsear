@@ -51,6 +51,20 @@ Size: S is under an hour of agent work, M is one session, L should be split. Who
 | DE-32 | Adjustable A4 | 430 to 450 Hz, remembered on the device | Mistral | S |
 | DE-33 | Link from the band site | Live on the Johnny Devils site | Dee | S |
 
+## Phase 5: Open source
+
+Starts when the new UI is done. The repo is already public, but without a licence nobody may reuse the code.
+
+| ID | Task | Done when | Who | Size |
+|---|---|---|---|---|
+| DE-50 | MIT licence | `LICENSE` in the root with the name Dee chooses, and `license` set in `package.json`. The Bad Gringo font and the Johnny Devils name and logo are listed as not covered | Dee, Opus | S |
+| DE-51 | New README for GitHub | Screenshots of the new UI, live link, what it does, how to run it, how to help | Opus | S |
+| DE-52 | `CONTRIBUTING.md` | A newcomer can go from clone to pull request. Engine changes must show a score before and after | Opus | S |
+| DE-53 | How the sound engine works | One page in `docs/ENGINE.md`: pitch, chords, known weak spots | Neon | M |
+| DE-54 | Open test sounds | Recordings anyone may use and add to, with a naming rule and a clear licence. Needs DE-20 and DE-21 | Dee, Neon | M |
+| DE-55 | Issue and pull request templates, code of conduct, security contact | GitHub's community checklist is complete | Mistral | S |
+| DE-56 | First issues for others | At least five, mostly sound engine, labelled `good first issue` or `help wanted` | Opus | S |
+
 ## Upkeep
 
 | ID | Task | Done when | Who | Size |

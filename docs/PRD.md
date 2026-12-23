@@ -21,6 +21,7 @@ The typical moment: phone on a music stand or an amp, both hands on the guitar, 
 2. The answer can be read from a metre away.
 3. It feels like a quiet, expensive instrument. Reference: Apple, Legora.
 4. The project runs without Lovable.
+5. It is open source under MIT, so others can help improve it, above all the sound engine.
 
 ## Not now
 
