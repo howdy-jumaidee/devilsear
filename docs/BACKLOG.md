@@ -62,8 +62,8 @@ Proposed by Opus, liked by Dee. DE-60 and DE-61 are in the PRD and start now. DE
 
 | ID | Task | Done when | Who | Size |
 |---|---|---|---|---|
-| DE-60 | Reference tone | Tap a string to hear its note, from a small built-in tone. Not sound from the microphone | Mistral | S |
-| DE-61 | Strobe view | An optional second meter for tiny drifts, in the same look as the meter card | Neon | M |
+| DE-60 | Reference tone, `briefs/de-60-reference-tone.md` | Tap a string to hear its note, from a small built-in tone. Not sound from the microphone | Mistral | S |
+| DE-61 | Strobe view, `briefs/de-61-strobe.md` | An optional second meter for tiny drifts, in the same look as the meter card | Neon | M |
 | DE-62 | Intonation check | Compares the open string with the note at the 12th fret, per string. Engine work | Neon | M |
 | DE-63 | Strum all strings at once | Strum once and see which strings are out of tune. Engine work | Neon | L |
 | DE-64 | Test a small neural pitch model in a worker | SwiftF0 (about 96k parameters) against the current engine on the phase 3 recordings. No change to the engine without a score | Neon | L |
