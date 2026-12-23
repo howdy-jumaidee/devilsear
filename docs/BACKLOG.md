@@ -57,6 +57,19 @@ Starts when the new UI is done. The repo is already public, but without a licenc
 | DE-55 | Issue and pull request templates, code of conduct, security contact | GitHub's community checklist is complete | Mistral | S |
 | DE-56 | First issues for others | At least five, mostly sound engine, labelled `good first issue` or `help wanted` | Opus | S |
 
+## Phase 6: Ideas from the research round (23 Dec 2026)
+
+Proposed by Opus. Each needs Dee's yes before a brief is written, because `PRD.md` does not cover them yet. Engine items wait for phase 3.
+
+| ID | Task | Done when | Who | Size |
+|---|---|---|---|---|
+| DE-60 | Reference tone | Tap a string to hear its note, from a small built-in tone. Not sound from the microphone | Mistral | S |
+| DE-61 | Strobe view | An optional second meter for tiny drifts, in the same look as the meter card | Neon | M |
+| DE-62 | Intonation check | Compares the open string with the note at the 12th fret, per string. Engine work | Neon | M |
+| DE-63 | Strum all strings at once | Strum once and see which strings are out of tune. Engine work | Neon | L |
+| DE-64 | Test a small neural pitch model in a worker | SwiftF0 (about 96k parameters) against the current engine on the phase 3 recordings. No change to the engine without a score | Neon | L |
+| DE-65 | Test a live chord model in the browser | Compare with the current chord engine on the recordings. Covers DE-24 and DE-25 if it wins | Neon | L |
+
 ## Upkeep
 
 | ID | Task | Done when | Who | Size |
