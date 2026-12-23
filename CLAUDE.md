@@ -48,4 +48,4 @@ Local Bun is 1.3.14, older than the one that wrote `bun.lock`. `bun install` rew
 - `docs/BACKLOG.md`: every task with an ID. Put the ID in the commit message. Move finished tasks to Done in the same commit.
 - `docs/briefs/`: one file per task handed to an agent.
 
-The Bad Gringo font file must not be committed. The repo is public and the licence is not confirmed (DE-03).
+Fonts: open licence only (OFL), from Google Fonts. Never commit any other font. The repo is public.

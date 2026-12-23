@@ -31,6 +31,4 @@ dist-ssr
 *.sln
 *.sw?
 
-# Licence not confirmed, do not publish
-public/fonts/BadGringo.otf
 .vercel
