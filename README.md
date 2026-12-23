@@ -1,8 +1,46 @@
 # Devil's Ear
 
-A guitar tuner, note finder and chord finder that runs in the browser. By Johnny Devils.
+A guitar tuner, note finder and chord finder that runs in your browser. By Johnny Devils.
 
-Sound is analysed on your device. Nothing is recorded or uploaded.
+Open it, allow the microphone, and play. Sound is analysed on your device. Nothing is recorded or uploaded.
+
+**Live:** [devilsear.johnnydevils.com](https://devilsear.johnnydevils.com)
+
+## Screens
+
+| Tuner, in tune | Note | Chord |
+|---|---|---|
+| ![Tuner showing A2 in tune](docs/screenshots/tuner-in-tune-390.png) | ![Note screen showing D sharp 5](docs/screenshots/note-390.png) | ![Chord screen showing C major](docs/screenshots/chord-390.png) |
+
+The first screen is the tuner on a phone, shown in the red "in tune" colour. In a wide browser window the note moves to the right and the meter to the left:
+
+![Tuner in a wide browser window, A2 slightly flat](docs/screenshots/tuner-off-pitch-1280.png)
+
+## How to use it
+
+There are three modes, chosen with the switch at the bottom. The round black button starts and stops the microphone.
+
+- **Tuner.** Play one string. The dot on the meter moves left for flat and right for sharp. The note goes red when the string is within 5 cents of the target. Pick the tuning at the top: Standard, Drop D, Open G or Chromatic. Each tuning shows its strings below the meter, and the string being tuned is lit.
+- **Note.** Play one note. The app shows its name, octave and frequency, and keeps the last four notes you played below. Use it to find the note of a melody, a bass line or a single key on a piano.
+- **Chord.** Strum a chord. When the app is sure, it shows the name and each note of the chord. When it is not sure, it says so instead of guessing.
+
+The microphone only works on `localhost` or over https. Your browser asks for permission the first time.
+
+## How it works
+
+- **Pitch.** The app reads the sound from the microphone in the browser with the Web Audio API. It finds the pitch with autocorrelation, a method that compares the signal with a shifted copy of itself to find the repeat length. A clarity check throws away noise and silence.
+- **Chords.** The app measures the energy of each of the twelve notes (a chroma) and matches it against chord shapes. It knows major, minor and dominant seventh chords for now. A confidence score decides whether a name is shown.
+- **Held notes.** The note screen waits about 100 ms before it accepts a note, so a passing wobble does not count. A short slide between two notes follows the note being held, not the one it passed.
+- **Screen.** The meter and the note are updated straight from the sound, without redrawing the whole page for every frame, so the needle stays smooth on a phone.
+
+The sound engine lives in `src/lib/audio-engine.ts`. The listener that connects it to the screen is in `src/hooks/use-listener.ts`.
+
+### What it can't do yet
+
+- The chord engine recognises three chord types and no bass notes or inversions.
+- It is tuned on recordings of guitar and piano. Other instruments and very quiet or noisy rooms may give wrong answers.
+- It works in a range of about 40 to 2000 Hz for now, which covers guitar and most of the piano but not the very bottom or top keys.
+- The engine is still being measured against recordings. See [the backlog](docs/BACKLOG.md), phase 3.
 
 ## Run it
 
@@ -12,8 +50,6 @@ You need [Bun](https://bun.sh).
 bun install
 bun run dev
 ```
-
-The microphone only works on `localhost` or over https.
 
 | Command | What it does |
 |---|---|
@@ -28,6 +64,10 @@ The build targets Vercel when it runs there. Set `SITE_URL` if the share image s
 ## Fonts
 
 Geist and Geist Mono by Vercel, licensed under the SIL Open Font License 1.1. The woff2 files and the licence texts live in `public/fonts`, and the faces are declared in `src/styles.css`. No other font is allowed in this repo.
+
+## Licence
+
+Not chosen yet. Until a licence file is added, the code is public but not free to reuse. The Johnny Devils name and logo are not covered by any open licence.
 
 ## Project docs
 
