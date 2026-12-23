@@ -27,7 +27,7 @@ First run: confirm the Neon name with `agy models`, and that `active_model` in `
 1. Start from a clean working tree on a task branch. Ask Dee about uncommitted changes that you did not make.
 2. Hand over one brief. One agent at a time in this folder.
 3. Read the whole diff. Agents must not commit or push.
-4. Run `bun test src`, `bun run lint`, `bunx tsc --noEmit` and `bun run build`. Open the app for any visual change.
+4. Run `bun run check` (lint, types, tests, build). Open the app for any visual change.
 5. If it fails, send the failure back once. If it fails again, move the task from Mistral to Neon, or fix it yourself.
 6. Commit with a message that says what changed. Never commit to `main`. Dee merges.
 
@@ -39,9 +39,11 @@ First run: confirm the Neon name with `agy models`, and that `active_model` in `
 - Copy: no dashes in prose, no emoji.
 - Dee thinks out loud first. Take the problem apart with her before building.
 
-## Order
+## Where things are
 
-1. `docs/briefs/01-remove-lovable.md` (Mistral)
-2. `docs/briefs/02-design-direction.md` (Dee and Opus)
-3. New UI, brief written after step 2 (Mistral, Neon for the live meter)
-4. `docs/briefs/04-engine.md` (Neon). Parked until Dee says go.
+- `docs/PRD.md`: what and why. Do not build what it does not cover without asking Dee.
+- `docs/ROADMAP.md`: the order. Phase 3 (engine) is parked until Dee says go.
+- `docs/BACKLOG.md`: every task with an ID. Put the ID in the commit message. Move finished tasks to Done in the same commit.
+- `docs/briefs/`: one file per task handed to an agent.
+
+The Bad Gringo font file must not be committed. The repo is public and the licence is not confirmed (DE-03).
