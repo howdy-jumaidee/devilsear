@@ -4,6 +4,7 @@ import { AppShell } from "../components/app-shell";
 import { BigNote } from "../components/big-note";
 import { BottomBar } from "../components/bottom-bar";
 import { ChordCard, CHORD_CONFIDENCE_THRESHOLD } from "../components/chord-card";
+import { MicProblem } from "../components/mic-problem";
 import { NoteCard } from "../components/note-card";
 import { StatusLine } from "../components/status-line";
 import { TopBar } from "../components/top-bar";
@@ -112,19 +113,7 @@ function DevilsEarTuner() {
           <TopBar label="Guitar and piano" />
         )
       }
-      say={
-        error ? (
-          <div
-            role="alert"
-            className="mt-[34px] rounded-md border border-red/40 bg-red/10 p-4 text-sm text-red"
-          >
-            <strong className="block font-sans text-base tracking-wide">Can't hear you.</strong>
-            <span className="mt-1 block text-ink/80">{error}</span>
-          </div>
-        ) : (
-          <StatusLine say={words.say} sub={words.sub} />
-        )
-      }
+      say={error ? <MicProblem error={error} /> : <StatusLine say={words.say} sub={words.sub} />}
       note={
         mode === "tuner" ? (
           <BigNote name={reading.name} octave={reading.octave} inTune={inTune} />

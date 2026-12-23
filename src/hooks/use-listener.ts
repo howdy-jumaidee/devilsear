@@ -7,6 +7,7 @@ import {
   computeChroma,
   freqToNote,
 } from "../lib/audio-engine";
+import { classifyMicError, type MicError } from "../lib/mic-errors";
 import type { Mode } from "../lib/presets";
 
 export type PitchStore = {
@@ -24,7 +25,7 @@ export type AudioSource = Pick<
 export function useListener(mode: Mode) {
   const [running, setRunning] = useState(false);
   const [paused, setPaused] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<MicError | null>(null);
   const engineRef = useRef<AudioEngine | null>(null);
   const rafRef = useRef<number | null>(null);
   const [heldNote, setHeldNote] = useState<HeldNote | null>(null);
@@ -34,25 +35,28 @@ export function useListener(mode: Mode) {
   );
   const { pitchStore } = core;
 
+  // engineRef is claimed before the await: a second start returns at once, and
+  // the unmount cleanup can stop a mic that is still opening (mic.cancelled).
   const start = useCallback(async () => {
+    if (engineRef.current) return;
     setError(null);
+    const engine = new AudioEngine();
+    engineRef.current = engine;
+    const mic = { cancelled: false, stop: engine.stop.bind(engine) };
+    engine.stop = () => {
+      mic.cancelled = true;
+      mic.stop();
+    };
     try {
-      const engine = new AudioEngine();
       await engine.start();
-      engineRef.current = engine;
-      setRunning(true);
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : String(e);
-      if (/denied|NotAllowed/i.test(msg)) {
-        setError(
-          "Microphone permission denied. Click the lock icon in your browser's address bar, allow microphone access for this page, and refresh.",
-        );
-      } else if (/NotFound|NotReadable/i.test(msg)) {
-        setError("No microphone found. Plug one in and try again.");
-      } else {
-        setError(`Couldn't open the mic: ${msg}`);
-      }
+      mic.stop();
+      if (engineRef.current === engine) engineRef.current = null;
+      setError(classifyMicError(e));
+      return;
     }
+    if (mic.cancelled || engineRef.current !== engine) return mic.stop();
+    setRunning(true);
   }, []);
 
   const stop = useCallback(() => {
