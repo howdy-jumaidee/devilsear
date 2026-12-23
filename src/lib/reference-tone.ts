@@ -1,0 +1,84 @@
+// Reference tone: tap a string key to hear its target note, so tuning by
+// ear is possible. One lazily created AudioContext is shared by all calls
+// and resumed on each tap, since the tap is the user gesture.
+// Kept separate from audio-engine.ts: the engine owns the mic stream and
+// its own context, this owns playback only.
+
+import { noteToFreq } from "./audio-engine";
+
+let ctx: AudioContext | null = null;
+let current: { oscillators: OscillatorNode[]; gain: GainNode } | null = null;
+
+function getCtx(): AudioContext {
+  if (!ctx) {
+    const AC: typeof AudioContext =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    ctx = new AC();
+  }
+  return ctx;
+}
+
+export function referenceFrequency(midi: number): number {
+  return noteToFreq(midi);
+}
+
+export function playReferenceTone(midi: number): void {
+  const ac = getCtx();
+  // The tap is the user gesture, so resume on every call. iOS Safari hands
+  // back a suspended context until resume() runs inside a gesture.
+  void ac.resume();
+
+  // A new tap stops the tone that is still ringing: ramp it to 0 over
+  // 20 ms so it does not click, then stop its oscillators.
+  if (current) {
+    const { oscillators, gain } = current;
+    current = null;
+    const t = ac.currentTime;
+    gain.gain.cancelScheduledValues(t);
+    gain.gain.setValueAtTime(gain.gain.value, t);
+    gain.gain.linearRampToValueAtTime(0, t + 0.02);
+    for (const osc of oscillators) {
+      try {
+        osc.stop(t + 0.02);
+      } catch {
+        // Already stopped — safe to ignore.
+      }
+    }
+  }
+
+  const freq = noteToFreq(midi);
+  const gain = ac.createGain();
+  gain.connect(ac.destination);
+
+  // Soft plucked tone: a sine at the frequency, plus a triangle one
+  // octave up at a quarter of the level for a bit of string brightness.
+  const sine = ac.createOscillator();
+  sine.type = "sine";
+  sine.frequency.value = freq;
+  sine.connect(gain);
+
+  const triangle = ac.createOscillator();
+  triangle.type = "triangle";
+  triangle.frequency.value = freq * 2;
+  const triangleLevel = ac.createGain();
+  triangleLevel.gain.value = 0.25;
+  triangle.connect(triangleLevel);
+  triangleLevel.connect(gain);
+
+  // Envelope: 0 to 0.22 in 12 ms, then exponential decay to 0.0001 over
+  // 1.8 s, then stop both oscillators.
+  const t = ac.currentTime;
+  const peak = t + 0.012;
+  const end = peak + 1.8;
+  gain.gain.setValueAtTime(0, t);
+  gain.gain.linearRampToValueAtTime(0.22, peak);
+  gain.gain.exponentialRampToValueAtTime(0.0001, end);
+
+  sine.start(t);
+  triangle.start(t);
+  sine.stop(end);
+  triangle.stop(end);
+
+  current = { oscillators: [sine, triangle], gain };
+}

@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
 import type { TunerFine, TunerReading } from "../hooks/use-tuner-reading";
+import { NOTE_NAMES } from "../lib/audio-engine";
 import type { Preset } from "../lib/presets";
+import { playReferenceTone } from "../lib/reference-tone";
 
 /**
  * The frosted meter card, like .meter in the drawing: cents and Hz, the rail
@@ -76,20 +78,24 @@ export function TunerCard({ reading, preset }: { reading: TunerReading; preset: 
         <div className="flex justify-between border-t border-hair pt-[14px]">
           {preset.strings.map((s, i) => {
             const hit = !idle && targetMidi === s.midi;
+            const octave = Math.floor(s.midi / 12) - 1;
             return (
-              <span
+              <button
                 key={i}
+                type="button"
+                aria-label={`Play ${NOTE_NAMES[s.midi % 12]}${octave}`}
+                onClick={() => playReferenceTone(s.midi)}
                 className={[
-                  "h-[32px] w-[32px] rounded-full text-center text-[14px] leading-[32px]",
+                  "h-[32px] w-[32px] cursor-pointer rounded-full text-center text-[14px] leading-[32px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
                   hit
                     ? inTune
                       ? "bg-red font-medium text-white shadow-key"
                       : "bg-white font-medium text-ink shadow-key"
-                    : "text-quiet",
+                    : "text-quiet hover:bg-white/60",
                 ].join(" ")}
               >
                 {s.label}
-              </span>
+              </button>
             );
           })}
         </div>
