@@ -8,7 +8,6 @@ Size: S is under an hour of agent work, M is one session, L should be split. Who
 
 | ID | Task | Done when | Who | Size |
 |---|---|---|---|---|
-| DE-02 | Host on Vercel | `devilsear.johnnydevils.com` loads, the mic works on a phone, the share image shows in a link preview | Dee, Opus | S |
 
 ## Phase 2: A new look
 
@@ -69,6 +68,7 @@ Starts when the new UI is done. The repo is already public, but without a licenc
 
 | ID | Task | Date |
 |---|---|---|
+| DE-02 | Host on Vercel | 23 Dec 2026 |
 | DE-01 | Disconnect GitHub in Lovable, then merge | 23 Dec 2026 |
 | DE-17 | Accessibility pass | 23 Dec 2026 |
 | DE-16 | Start, blocked mic, no mic and error screens | 23 Dec 2026 |

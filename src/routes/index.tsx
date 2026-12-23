@@ -94,12 +94,16 @@ function DevilsEarTuner() {
   const chordConfident =
     parsedChord != null && chord != null && chord.confidence >= CHORD_CONFIDENCE_THRESHOLD;
 
+  // The tuner names come from the engine with a hash (C#). Show the sharp sign
+  // on screen and say "sharp" to a screen reader, not "pound".
+  const tunerNote = reading.name ? noteWords(reading.name) : null;
+
   // Read before the status words, so a screen reader hears which note too.
   const srLabel =
-    mode === "tuner" && reading.name
-      ? `${reading.name}${reading.octave ?? ""}`
+    mode === "tuner" && tunerNote
+      ? `${tunerNote.spoken} ${reading.octave ?? ""}`
       : mode === "note" && held
-        ? `${held.name}${held.octave}`
+        ? `${held.spoken} ${held.octave}`
         : null;
 
   const words =
@@ -130,7 +134,11 @@ function DevilsEarTuner() {
       }
       note={
         mode === "tuner" ? (
-          <BigNote name={reading.name} octave={reading.octave} inTune={inTune} />
+          <BigNote
+            name={tunerNote ? tunerNote.display : reading.name}
+            octave={reading.octave}
+            inTune={inTune}
+          />
         ) : mode === "note" ? (
           <BigNote
             name={held ? held.name : null}

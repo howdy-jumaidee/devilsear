@@ -6,7 +6,6 @@ Last updated 23 Dec 2026.
 
 ## Waiting on Dee
 
-- [ ] Try the live site on your phone with a real guitar (DE-02)
 - [ ] Say yes to the target numbers in the PRD, or change them
 
 ## Now: 1. Free from Lovable
@@ -32,6 +31,7 @@ MIT licence, a new README and a clear way to help, above all with the sound engi
 ## Done
 
 - [x] 23 Dec 2026: a new look. Tuner, note and chord in the approved design, Geist hosted here, accessibility pass (DE-10 to DE-18). Waiting for Dee's merge
+- [x] 23 Dec 2026: microphone works on Dee's phone, live site (DE-02)
 - [x] 23 Dec 2026: Lovable version unpublished (DE-04)
 - [x] 23 Dec 2026: Lovable no longer connected to GitHub, pull request 2 merged (DE-01)
 - [x] 23 Dec 2026: Bad Gringo is gone. Open Google fonts only, Dee decided
