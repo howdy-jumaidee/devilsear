@@ -17,7 +17,6 @@ Size: S is under an hour of agent work, M is one session, L should be split. Who
 | DE-15 | Note and chord screens | Match the approved design | Mistral | M |
 | DE-16 | Start, blocked mic, no mic and error screens | Each says what happened and what to do | Mistral | S |
 | DE-17 | Accessibility pass | Contrast at AA, keyboard works, screen reader is not flooded by live updates | Opus | S |
-| DE-18 | Host the font ourselves | Geist served from the repo with its licence file. No calls to Google. Oswald and Barlow gone, share image redone | Mistral | S |
 | DE-19 | Dark mode | Parked by Dee. Tokens in DE-11 should make it easy to add | Mistral | S |
 
 ## Phase 3: An engine you can trust (parked)
@@ -75,6 +74,7 @@ Starts when the new UI is done. The repo is already public, but without a licenc
 | ID | Task | Date |
 |---|---|---|
 | DE-01 | Disconnect GitHub in Lovable, then merge | 23 Dec 2026 |
+| DE-18 | Host Geist ourselves, Google Fonts gone | 23 Dec 2026 |
 | DE-14 | Live meter | 23 Dec 2026 |
 | DE-13 | Tuner screen | 23 Dec 2026 |
 | DE-12 | Split `routes/index.tsx` into components | 23 Dec 2026 |
