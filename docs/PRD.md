@@ -63,6 +63,8 @@ The typical moment: phone on a music stand, both hands on the instrument, a metr
 
 - Works in current Safari, Chrome and Firefox, on phone and desktop
 - Clear message when the mic is blocked or missing
+- Keeps the screen awake while the mic is on, where the browser allows it (DE-67)
+- Opens from the home screen without a connection (DE-30)
 - Works with a screen reader and with reduced motion
 - Colour is never the only signal
 
@@ -99,3 +101,4 @@ Sound never leaves the device. On Vercel, the site counts visits with Vercel Ana
 3. Light mode first, dark goes to the backlog
 4. A tool for Dee first, later for everyone learning theory by ear
 5. From the research round: reference tone (DE-60) and strobe view (DE-61) are in. Intonation check, strumming all strings and the engine tests (DE-62 to DE-65) wait for phase 3
+6. The screen stays awake while the mic is on (DE-67)
