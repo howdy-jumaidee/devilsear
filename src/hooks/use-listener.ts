@@ -8,7 +8,8 @@ import {
   freqToNote,
 } from "../lib/audio-engine";
 import { A4_DEFAULT, toA440 } from "../lib/concert-pitch";
-import { classifyMicError, type MicError } from "../lib/mic-errors";
+import type { MicError } from "../lib/mic-errors";
+import { createMicKeeper } from "../lib/mic-keeper";
 import type { Mode } from "../lib/presets";
 import { isReferenceToneAudible } from "../lib/reference-tone";
 import { keepScreenAwake } from "../lib/screen-awake";
@@ -27,48 +28,36 @@ export type AudioSource = Pick<
 
 export function useListener(mode: Mode, a4: number = A4_DEFAULT) {
   const [running, setRunning] = useState(false);
+  const [wanted, setWanted] = useState(true);
   const [paused, setPaused] = useState(false);
   const [error, setError] = useState<MicError | null>(null);
-  const engineRef = useRef<AudioEngine | null>(null);
   const rafRef = useRef<number | null>(null);
   const [heldNote, setHeldNote] = useState<HeldNote | null>(null);
   const [chord, setChord] = useState<ChordReading | null>(null);
   const [core] = useState(() =>
     createListenerCore(mode, setHeldNote, setChord, () => setPaused(true)),
   );
+  const [keeper] = useState(() =>
+    createMicKeeper({
+      createEngine: () => new AudioEngine(),
+      onLive: (live) => {
+        setRunning(live);
+        if (!live) {
+          // Drop paused state and readings so no old note stays on screen.
+          setPaused(false);
+          core.resetAll();
+        }
+      },
+      onWanted: setWanted,
+      onError: setError,
+    }),
+  );
   const { pitchStore } = core;
 
-  // engineRef is claimed before the await: a second start returns at once, and
-  // the unmount cleanup can stop a mic that is still opening (mic.cancelled).
-  const start = useCallback(async () => {
-    if (engineRef.current) return;
-    setError(null);
-    const engine = new AudioEngine();
-    engineRef.current = engine;
-    const mic = { cancelled: false, stop: engine.stop.bind(engine) };
-    engine.stop = () => {
-      mic.cancelled = true;
-      mic.stop();
-    };
-    try {
-      await engine.start();
-    } catch (e: unknown) {
-      mic.stop();
-      if (engineRef.current === engine) engineRef.current = null;
-      setError(classifyMicError(e));
-      return;
-    }
-    if (mic.cancelled || engineRef.current !== engine) return mic.stop();
-    setRunning(true);
-  }, []);
+  const start = useCallback(() => keeper.start(), [keeper]);
+  const stop = useCallback(() => keeper.stop(), [keeper]);
 
-  const stop = useCallback(() => {
-    engineRef.current?.stop();
-    engineRef.current = null;
-    setRunning(false);
-    setPaused(false);
-    core.resetAll();
-  }, [core]);
+  useEffect(() => keeper.attach(), [keeper]);
 
   useEffect(() => {
     core.syncMode(mode, running);
@@ -86,7 +75,7 @@ export function useListener(mode: Mode, a4: number = A4_DEFAULT) {
     if (!running) return;
     if (paused) {
       const iv = setInterval(() => {
-        const buf = engineRef.current?.getTimeDomain();
+        const buf = keeper.engine()?.getTimeDomain();
         if (buf && bufferRms(buf) > 0.012) {
           core.resume(performance.now(), true);
           setPaused(false);
@@ -97,7 +86,7 @@ export function useListener(mode: Mode, a4: number = A4_DEFAULT) {
 
     core.resume(performance.now());
     const loop = () => {
-      const engine = engineRef.current;
+      const engine = keeper.engine();
       const now = performance.now();
       if (!engine || !core.step(engine, mode, now, isReferenceToneAudible(now), a4)) return;
       rafRef.current = requestAnimationFrame(loop);
@@ -107,13 +96,11 @@ export function useListener(mode: Mode, a4: number = A4_DEFAULT) {
       if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
     };
     // a4 is in the deps so a change reaches step on the next frame. Only the
-    // animation loop restarts here; the engine in engineRef is not recreated,
-    // so the microphone keeps running.
-  }, [core, running, mode, paused, a4]);
+    // animation loop restarts here; the keeper is untouched, so the microphone
+    // keeps running.
+  }, [core, keeper, running, mode, paused, a4]);
 
-  useEffect(() => () => engineRef.current?.stop(), []);
-
-  return { running, paused, error, pitchStore, heldNote, chord, start, stop };
+  return { running, wanted, paused, error, pitchStore, heldNote, chord, start, stop };
 }
 
 const IDLE_PAUSE_MS = 20_000;

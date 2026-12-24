@@ -63,6 +63,7 @@ The typical moment: phone on a music stand, both hands on the instrument, a metr
 ### Always
 
 - Works in current Safari, Chrome and Firefox, on phone and desktop
+- The mic starts on the first tap anywhere, or by itself when the browser already allows it. It stays on between modes and comes back after a locked screen or a call. Only the mic button turns it off (DE-69)
 - Clear message when the mic is blocked or missing
 - Keeps the screen awake while the mic is on, where the browser allows it (DE-67)
 - Opens from the home screen without a connection (DE-30)

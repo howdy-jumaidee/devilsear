@@ -18,7 +18,7 @@ The first screen is the tuner on a phone, shown in the green "in tune" colour. I
 
 ## How to use it
 
-There are three modes, chosen with the switch at the bottom. The round black button starts and stops the microphone.
+There are three modes, chosen with the switch at the bottom. The microphone starts on your first tap anywhere and stays on when you change mode. The round black button stops it, and starts it again.
 
 - **Tuner.** Play one string. The dot on the meter moves left for flat and right for sharp. The note goes green when the string is within 5 cents of the target. Pick the tuning at the top: Standard, Half step down, Drop D, Drop C, DADGAD, Open D, Open G or Chromatic. The same menu sets A4, from 430 to 450 Hz, for playing with a piano or a record that is not at 440. Each tuning shows its strings below the meter, and the string being tuned is lit.
 - **Note.** Play one note. The app shows its name, octave and frequency, and keeps the last four notes you played below. Use it to find the note of a melody, a bass line or a single key on a piano.

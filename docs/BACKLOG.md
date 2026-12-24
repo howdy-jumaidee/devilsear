@@ -70,6 +70,7 @@ Proposed by Opus, liked by Dee. DE-60 and DE-61 are done. DE-62 to DE-65 are eng
 
 | ID | Task | Date |
 |---|---|---|
+| DE-69 | The mic starts on the first tap anywhere, stays on between modes and comes back by itself | 24 Dec 2026 |
 | DE-02 | Host on Vercel | 23 Dec 2026 |
 | DE-01 | Disconnect GitHub in Lovable, then merge | 23 Dec 2026 |
 | DE-17 | Accessibility pass | 23 Dec 2026 |

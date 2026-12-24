@@ -367,6 +367,7 @@ export function BottomBar({ mode, onModeChange, running, onStart, onStop }: Bott
       </div>
       <button
         type="button"
+        data-mic-button
         onClick={running ? onStop : onStart}
         aria-label={running ? "Stop listening" : "Start listening"}
         className="grid h-[50px] w-[50px] flex-none place-items-center rounded-full border-0 bg-ink text-white"

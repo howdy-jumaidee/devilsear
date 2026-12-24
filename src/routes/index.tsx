@@ -30,9 +30,16 @@ export const Route = createFileRoute("/")({
   }),
 });
 
+/** Status line shown in every mode while the mic is not running. */
+function idleStatus(wanted: boolean) {
+  return {
+    say: "Ready",
+    sub: wanted ? "Tap anywhere to start" : "Tap the microphone to start",
+  };
+}
+
 /** The status words, same as the drawing's tuner(). */
-function tunerWords(reading: TunerReading, running: boolean, paused: boolean) {
-  if (!running) return { say: "Ready", sub: "Tap the microphone to start" };
+function tunerWords(reading: TunerReading, paused: boolean) {
   if (paused) return { say: "Resting", sub: "Play to wake it" };
   if (reading.state === "idle" || reading.band == null) {
     return { say: "Ready", sub: "Play a string" };
@@ -52,15 +59,13 @@ function tunerWords(reading: TunerReading, running: boolean, paused: boolean) {
 }
 
 /** Note mode status words, as the drawing's note screen. */
-function noteStatus(held: { spoken: string; other: string | null } | null, running: boolean) {
-  if (!running) return { say: "Ready", sub: "Tap the microphone to start" };
+function noteStatus(held: { spoken: string; other: string | null } | null) {
   if (!held) return { say: "Ready", sub: "Play or sing one note" };
   return { say: held.spoken, sub: held.other ?? "Held" };
 }
 
 /** Chord mode status words. A name only shows at or above the threshold. */
-function chordStatus(chord: { label: string; confidence: number } | null, running: boolean) {
-  if (!running) return { say: "Ready", sub: "Tap the microphone to start" };
+function chordStatus(chord: { label: string; confidence: number } | null) {
   if (!chord) return { say: "Ready", sub: "Strum a chord" };
   const parsed = parseChord(chord.label);
   if (parsed && chord.confidence >= CHORD_CONFIDENCE_THRESHOLD) {
@@ -83,7 +88,7 @@ function DevilsEarTuner() {
     setA4(next);
     saveA4(next);
   };
-  const { running, paused, error, pitchStore, heldNote, chord, start, stop } = useListener(
+  const { running, wanted, paused, error, pitchStore, heldNote, chord, start, stop } = useListener(
     mode,
     a4,
   );
@@ -122,12 +127,13 @@ function DevilsEarTuner() {
         ? `${held.spoken} ${held.octave}`
         : null;
 
-  const words =
-    mode === "tuner"
-      ? tunerWords(reading, running, paused)
+  const words = !running
+    ? idleStatus(wanted)
+    : mode === "tuner"
+      ? tunerWords(reading, paused)
       : mode === "note"
-        ? noteStatus(held, running)
-        : chordStatus(chord, running);
+        ? noteStatus(held)
+        : chordStatus(chord);
 
   return (
     <AppShell
