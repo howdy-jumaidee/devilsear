@@ -110,7 +110,7 @@ export function TunerCard({
             onClick={toggleStrobe}
             className={[
               "inline-flex h-[24px] cursor-pointer items-center rounded-full px-[10px] font-mono text-[12px] leading-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
-              strobe ? "bg-ink text-white" : "bg-ink/6 text-quiet",
+              strobe ? "bg-ink text-on-ink" : "bg-ink/6 text-quiet",
             ].join(" ")}
           >
             Strobe
@@ -162,9 +162,9 @@ export function TunerCard({
                   "h-[32px] w-[32px] cursor-pointer rounded-full text-center text-[14px] leading-[32px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
                   hit
                     ? inTune
-                      ? "bg-tune font-medium text-white shadow-key"
-                      : "bg-white font-medium text-ink shadow-key"
-                    : "text-quiet hover:bg-white/60",
+                      ? "bg-tune font-medium text-on-tune shadow-key"
+                      : "bg-surface font-medium text-ink shadow-key"
+                    : "text-quiet hover:bg-surface-hover",
                 ].join(" ")}
               >
                 {s.label}

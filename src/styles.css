@@ -48,8 +48,6 @@
     U+A720-A7FF;
 }
 
-@custom-variant dark (&:is(.dark *));
-
 @theme inline {
   --radius-sm: 2px;
   --radius-md: 2px;
@@ -65,6 +63,11 @@
   --color-glass: var(--glass);
   --color-glass-solid: var(--glass-solid);
   --color-edge: var(--edge);
+  --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-hover);
+  --color-surface-active: var(--surface-active);
+  --color-on-ink: var(--on-ink);
+  --color-on-tune: var(--on-tune);
   --color-bg-top: var(--bg-top);
   --color-bg-mid: var(--bg-mid);
   --color-bg-low: var(--bg-low);
@@ -83,6 +86,7 @@
 }
 
 :root {
+  color-scheme: light;
   --radius: 2px;
 
   --ink: #111113;
@@ -94,6 +98,12 @@
   --glass: rgba(255, 255, 255, 0.52);
   --glass-solid: #f7f7f8;
   --edge: rgba(255, 255, 255, 0.85);
+  --surface: #ffffff;
+  --surface-hover: rgba(255, 255, 255, 0.6);
+  --surface-active: rgba(255, 255, 255, 0.7);
+  --thumb-pressed: rgba(255, 255, 255, 0.45);
+  --on-ink: #ffffff;
+  --on-tune: #ffffff;
   --bg-top: #c9cacd;
   --bg-mid: #e9eaec;
   --bg-low: #f4f4f5;
@@ -106,10 +116,52 @@
   --shadow-key: 0 1px 3px rgba(17, 17, 19, 0.14);
   --shadow-dot: 0 4px 12px rgba(17, 17, 19, 0.25);
   --shadow-dot-on: 0 4px 14px rgba(21, 128, 61, 0.35);
+  --shadow-thumb-pressed:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 6px 20px rgba(17, 17, 19, 0.14),
+    0 2px 6px rgba(17, 17, 19, 0.08);
   --ease-out: cubic-bezier(0.2, 0, 0, 1);
   --radius-card: 26px;
   --font-sans: "Geist", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+
+    --ink: #f2f2f3;
+    --quiet: #a1a1aa;
+    --soft: #71717a;
+    --tune: #22c55e;
+    --tune-text: #4ade80;
+    --hair: rgba(255, 255, 255, 0.08);
+    --glass: rgba(28, 28, 31, 0.72);
+    --glass-solid: #1c1c1f;
+    --edge: rgba(255, 255, 255, 0.09);
+    --surface: #323238;
+    --surface-hover: rgba(255, 255, 255, 0.08);
+    --surface-active: rgba(255, 255, 255, 0.12);
+    --thumb-pressed: rgba(255, 255, 255, 0.16);
+    --on-ink: #111113;
+    --on-tune: #111113;
+    --bg-top: #0e0e10;
+    --bg-mid: #131316;
+    --bg-low: #18181b;
+    --tune-top: #0f2417;
+    --tune-mid: #0e1f15;
+    --tune-low: #0c1a12;
+
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28), 0 20px 48px rgba(0, 0, 0, 0.48);
+    --shadow-tab: 0 2px 8px rgba(0, 0, 0, 0.4);
+    --shadow-key: 0 2px 6px rgba(0, 0, 0, 0.36);
+    --shadow-dot: 0 4px 16px rgba(0, 0, 0, 0.55);
+    --shadow-dot-on: 0 4px 18px rgba(34, 197, 94, 0.45);
+    --shadow-thumb-pressed:
+      inset 0 1px 0 rgba(255, 255, 255, 0.16),
+      0 8px 24px rgba(0, 0, 0, 0.48),
+      0 2px 8px rgba(0, 0, 0, 0.32);
+  }
 }
 
 @layer base {
@@ -161,7 +213,7 @@
   /* Text selection */
   ::selection {
     background: var(--ink);
-    color: #fff;
+    color: var(--on-ink);
   }
 
   /* Focus ring */
@@ -267,7 +319,7 @@
   }
 
   .mode-thumb {
-    background-color: #fff;
+    background-color: var(--surface);
     box-shadow: var(--shadow-tab);
     transform: translateX(var(--thumb-x, var(--thumb-rest, 0%)));
     transition:
@@ -281,11 +333,8 @@
 
   .mode-thumb[data-pressed="true"] {
     transform: translateX(var(--thumb-x, var(--thumb-rest, 0%))) scale(1.08, 1.12);
-    background-color: rgba(255, 255, 255, 0.45);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.9),
-      0 6px 20px rgba(17, 17, 19, 0.14),
-      0 2px 6px rgba(17, 17, 19, 0.08);
+    background-color: var(--thumb-pressed);
+    box-shadow: var(--shadow-thumb-pressed);
     backdrop-filter: blur(6px) saturate(1.8);
     transition:
       transform 180ms ease,

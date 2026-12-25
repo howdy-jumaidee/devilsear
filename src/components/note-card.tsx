@@ -46,7 +46,7 @@ export function NoteCard({ pitchStore, held }: { pitchStore: PitchStore; held: H
               className={[
                 "h-[32px] rounded-full px-[13px] text-center text-[14px] leading-[32px]",
                 i === history.length - 1
-                  ? "bg-white font-medium text-ink shadow-key"
+                  ? "bg-surface font-medium text-ink shadow-key"
                   : "text-quiet",
               ].join(" ")}
             >

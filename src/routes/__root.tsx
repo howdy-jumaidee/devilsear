@@ -23,7 +23,7 @@ function NotFoundComponent() {
         <div className="mt-6">
           <Link
             to="/"
-            className="inline-flex items-center justify-center rounded-md bg-ink px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-ink/90"
+            className="inline-flex items-center justify-center rounded-md bg-ink px-4 py-2 text-sm font-medium text-on-ink transition-colors hover:bg-ink/90"
           >
             Go home
           </Link>
@@ -48,7 +48,7 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
               router.invalidate();
               reset();
             }}
-            className="inline-flex items-center justify-center rounded-md bg-ink px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-ink/90"
+            className="inline-flex items-center justify-center rounded-md bg-ink px-4 py-2 text-sm font-medium text-on-ink transition-colors hover:bg-ink/90"
           >
             Try again
           </button>
@@ -76,7 +76,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "Tune your guitar, find the right note and chord. A browser audio tool by Johnny Devils.",
       },
       { name: "author", content: "Johnny Devils" },
-      { name: "theme-color", content: "#c9cacd" },
+      { name: "theme-color", content: "#c9cacd", media: "(prefers-color-scheme: light)" },
+      { name: "theme-color", content: "#0e0e10", media: "(prefers-color-scheme: dark)" },
       { name: "apple-mobile-web-app-title", content: "Devil's Ear" },
       { property: "og:title", content: "Devil's Ear — Tuner, Note & Chord" },
       {
