@@ -21,7 +21,7 @@ export function TopBar(props: TopBarProps) {
         <div className="flex items-center gap-[9px] py-[4px]">
           <span
             aria-hidden="true"
-            className="grid h-[26px] w-[26px] place-items-center rounded-full bg-ink text-[11px] leading-none font-medium text-white"
+            className="grid h-[26px] w-[26px] place-items-center rounded-full bg-ink text-[11px] leading-none font-medium text-on-ink"
           >
             D
           </span>
@@ -172,7 +172,7 @@ function Picker({
 
   const roundButtonClass = [
     "grid h-[40px] w-[40px] cursor-pointer place-items-center rounded-full text-[18px] leading-none text-ink",
-    "hover:bg-white/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
+    "hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
     "aria-disabled:cursor-default aria-disabled:opacity-30",
   ].join(" ");
 
@@ -220,7 +220,7 @@ function Picker({
       >
         <span
           aria-hidden="true"
-          className="grid h-[26px] w-[26px] place-items-center rounded-full bg-ink text-[11px] leading-none font-medium text-white"
+          className="grid h-[26px] w-[26px] place-items-center rounded-full bg-ink text-[11px] leading-none font-medium text-on-ink"
         >
           D
         </span>
@@ -263,7 +263,7 @@ function Picker({
                   onClick={() => pickOption(index, false)}
                   className={[
                     "flex h-[40px] cursor-pointer items-center justify-between gap-[12px] rounded-[12px] px-[12px] text-[14px] whitespace-nowrap text-ink select-none",
-                    isHighlighted ? "bg-white/70" : "",
+                    isHighlighted ? "bg-surface-active" : "",
                   ].join(" ")}
                 >
                   <span>{p.name}</span>
@@ -326,7 +326,7 @@ function Picker({
                     // This button is about to go away. Keep the focus in the menu.
                     listboxRef.current?.focus({ preventScroll: true });
                   }}
-                  className="h-[40px] cursor-pointer rounded-full px-[10px] text-[12px] text-quiet hover:bg-white/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                  className="h-[40px] cursor-pointer rounded-full px-[10px] text-[12px] text-quiet hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                 >
                   Reset
                 </button>

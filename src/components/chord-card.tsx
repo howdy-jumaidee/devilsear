@@ -31,7 +31,7 @@ export function ChordCard({ chord }: { chord: { label: string; confidence: numbe
             aria-hidden="true"
             className={[
               "grid h-[34px] w-[34px] place-items-center rounded-full text-[13px] font-medium",
-              i === 0 ? "bg-ink text-white" : "bg-white text-ink shadow-key",
+              i === 0 ? "bg-ink text-on-ink" : "bg-surface text-ink shadow-key",
             ].join(" ")}
           >
             {tone.pitch}

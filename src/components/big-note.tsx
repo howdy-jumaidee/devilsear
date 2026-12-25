@@ -18,7 +18,7 @@ export function BigNote({ name, octave, inTune, size = "note" }: BigNoteProps) {
         size === "chord"
           ? "text-[124px] @min-[760px]:text-[330px]"
           : "text-[210px] @min-[760px]:text-[400px]",
-        inTune ? "text-tune" : "text-ink",
+        inTune ? "text-tune-text" : "text-ink",
       ].join(" ")}
     >
       {name == null ? (

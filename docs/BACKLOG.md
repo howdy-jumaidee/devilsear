@@ -13,7 +13,6 @@ Size: S is under an hour of agent work, M is one session, L should be split. Who
 
 | ID | Task | Done when | Who | Size |
 |---|---|---|---|---|
-| DE-19 | Dark mode | Parked by Dee. Tokens in DE-11 should make it easy to add | Mistral | S |
 
 ## Phase 3: An engine you can trust
 
@@ -48,7 +47,6 @@ Starts when the new UI is done. The repo is already public, but without a licenc
 | ID | Task | Done when | Who | Size |
 |---|---|---|---|---|
 | DE-54 | Open test sounds | Recordings anyone may use and add to, with a naming rule and a clear licence. Needs DE-20 and DE-21 | Dee, Neon | M |
-| DE-56 | First issues for others | At least five, mostly sound engine, labelled `good first issue` or `help wanted` | Opus | S |
 
 ## Phase 6: Ideas from the research round (23 Dec 2026)
 
@@ -70,6 +68,8 @@ Proposed by Opus, liked by Dee. DE-60 and DE-61 are done. DE-62 to DE-65 are eng
 
 | ID | Task | Date |
 |---|---|---|
+| DE-19 | Dark mode, follows the system setting | 25 Dec 2026 |
+| DE-56 | Five first issues: #25 to #29 | 25 Dec 2026 |
 | DE-69 | The mic starts on the first tap anywhere, stays on between modes and comes back by itself | 24 Dec 2026 |
 | DE-02 | Host on Vercel | 23 Dec 2026 |
 | DE-01 | Disconnect GitHub in Lovable, then merge | 23 Dec 2026 |
