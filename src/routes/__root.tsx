@@ -12,6 +12,10 @@ import { useEffect, type ReactNode } from "react";
 
 import { registerServiceWorker } from "../lib/register-sw";
 import { THEME_BOOT_SCRIPT, THEME_COLORS } from "../lib/theme";
+
+// The one address search engines and AI crawlers should index. Fixed, so a
+// Vercel preview or a redirected domain still names the main address.
+const CANONICAL_URL = "https://devilsear.johnnydevils.com";
 import appCss from "../styles.css?url";
 
 function NotFoundComponent() {
@@ -87,6 +91,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "Tune your guitar, find the right note and chord. A browser audio tool by Johnny Devils.",
       },
       { property: "og:type", content: "website" },
+      { property: "og:url", content: CANONICAL_URL },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "Devil's Ear — Tuner, Note & Chord" },
       {
@@ -98,6 +103,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:image", content: `${__SITE_URL__}/og.png` },
     ],
     links: [
+      { rel: "canonical", href: `${CANONICAL_URL}/` },
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "stylesheet", href: appCss },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
