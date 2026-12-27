@@ -215,8 +215,16 @@ export function BottomBar({ mode, onModeChange, running, onStart, onStop }: Bott
     };
     setPressed(true);
 
+    // Moves are read at window level, so a slide still counts once the finger
+    // or pointer leaves the switch. The track's own handlers would miss those.
+    const onMove = (ev: PointerEvent) => {
+      if (ev.pointerId !== pointerId) return;
+      trackMove(ev.clientX);
+    };
+
     const onEnd = (ev: PointerEvent) => {
       if (ev.pointerId !== pointerId) return;
+      window.removeEventListener("pointermove", onMove, true);
       window.removeEventListener("pointerup", onEnd, true);
       window.removeEventListener("pointercancel", onEnd, true);
       if (gestureRef.current.pointerId !== pointerId) return;
@@ -228,16 +236,17 @@ export function BottomBar({ mode, onModeChange, running, onStart, onStop }: Bott
         endPress();
       }
     };
+    window.addEventListener("pointermove", onMove, true);
     window.addEventListener("pointerup", onEnd, true);
     window.addEventListener("pointercancel", onEnd, true);
   }
 
-  function handlePointerMove(e: React.PointerEvent<HTMLDivElement>) {
+  function trackMove(clientX: number) {
     const g = gestureRef.current;
-    if (g.pointerId !== e.pointerId) return;
+    if (g.pointerId === null) return;
 
     if (!g.isDragging) {
-      if (Math.abs(e.clientX - g.startX) <= DRAG_THRESHOLD_PX) return;
+      if (Math.abs(clientX - g.startX) <= DRAG_THRESHOLD_PX) return;
       g.isDragging = true;
       // The click after a slide must not select the segment it ends on twice.
       suppressClickRef.current = true;
@@ -247,14 +256,14 @@ export function BottomBar({ mode, onModeChange, running, onStart, onStop }: Bott
       const track = trackRef.current;
       if (track && typeof track.setPointerCapture === "function") {
         try {
-          track.setPointerCapture(e.pointerId);
+          track.setPointerCapture(g.pointerId);
         } catch {
           // Synthetic pointer events may not carry a capturable pointer id.
         }
       }
     }
 
-    const pos = pointerToTrack(e.clientX);
+    const pos = pointerToTrack(clientX);
     if (!pos) return;
 
     thumbRef.current?.style.setProperty("--thumb-x", `${pos.clampedX}px`);
@@ -337,7 +346,6 @@ export function BottomBar({ mode, onModeChange, running, onStart, onStop }: Bott
         role="group"
         aria-label="Mode"
         onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
         onLostPointerCapture={handleLostPointerCapture}
         onKeyDown={handleGroupKeyDown}
         className="card-glass relative flex max-w-[330px] flex-1 touch-none select-none rounded-full p-[5px]"
