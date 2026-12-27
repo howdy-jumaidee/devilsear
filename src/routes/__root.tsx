@@ -11,6 +11,7 @@ import { Analytics } from "@vercel/analytics/react";
 import { useEffect, type ReactNode } from "react";
 
 import { registerServiceWorker } from "../lib/register-sw";
+import { THEME_BOOT_SCRIPT, THEME_COLORS } from "../lib/theme";
 import appCss from "../styles.css?url";
 
 function NotFoundComponent() {
@@ -76,8 +77,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "Tune your guitar, find the right note and chord. A browser audio tool by Johnny Devils.",
       },
       { name: "author", content: "Johnny Devils" },
-      { name: "theme-color", content: "#c9cacd", media: "(prefers-color-scheme: light)" },
-      { name: "theme-color", content: "#0e0e10", media: "(prefers-color-scheme: dark)" },
+      // One tag, set to the active theme by THEME_BOOT_SCRIPT.
+      { name: "theme-color", content: THEME_COLORS.light },
       { name: "apple-mobile-web-app-title", content: "Devil's Ear" },
       { property: "og:title", content: "Devil's Ear — Tuner, Note & Chord" },
       {
@@ -118,9 +119,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    // data-theme is set by the boot script before React hydrates.
+    <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>
       <body>
         {children}

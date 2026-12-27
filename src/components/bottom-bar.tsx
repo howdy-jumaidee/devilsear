@@ -21,7 +21,6 @@ type BottomBarProps = {
 type GestureState = {
   pointerId: number | null;
   startX: number;
-  downIndex: number;
   isDragging: boolean;
   previewIndex: number | null;
 };
@@ -68,11 +67,12 @@ export function BottomBar({ mode, onModeChange, running, onStart, onStop }: Bott
   const thumbRef = useRef<HTMLDivElement>(null);
   const buttonRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const activeIndexRef = useRef(activeIndex);
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
   const metricsRef = useRef<TrackMetrics>({ innerWidth: 0, segmentWidth: 0 });
   const gestureRef = useRef<GestureState>({
     pointerId: null,
     startX: 0,
-    downIndex: 0,
     isDragging: false,
     previewIndex: null,
   });
@@ -163,74 +163,107 @@ export function BottomBar({ mode, onModeChange, running, onStart, onStop }: Bott
     }
   }
 
-  function cancelGesture() {
+  // A tap selects through the buttons' own click, which every browser
+  // delivers. The pointer handlers only add the pressed look and the slide.
+  // Capture starts once the pointer has moved past the drag threshold, and the
+  // press always ends on a window level pointerup or pointercancel, so a lost
+  // event can never leave the switch stuck and swallowing the next tap.
+  function endPress() {
     const g = gestureRef.current;
     g.pointerId = null;
     g.isDragging = false;
     g.previewIndex = null;
-
-    const thumb = thumbRef.current;
-    if (thumb) {
-      delete thumb.dataset.dragging;
+    if (thumbRef.current) {
+      delete thumbRef.current.dataset.dragging;
     }
-    const { segmentWidth } = metricsRef.current;
-    if (segmentWidth > 0) {
-      setThumbX(thumb, activeIndexRef.current * segmentWidth, false);
-    }
-
     setPressed(false);
     setPreviewIndex(null);
-    scheduleClearClickSuppression();
+  }
+
+  function cancelGesture() {
+    const wasDragging = gestureRef.current.isDragging;
+    endPress();
+    if (wasDragging) {
+      const { segmentWidth } = metricsRef.current;
+      if (segmentWidth > 0) {
+        setThumbX(thumbRef.current, activeIndexRef.current * segmentWidth, false);
+      }
+      scheduleClearClickSuppression();
+    }
   }
 
   function handlePointerDown(e: React.PointerEvent<HTMLDivElement>) {
     if (!e.isPrimary || (e.pointerType === "mouse" && e.button !== 0)) return;
-    if (gestureRef.current.pointerId !== null) return;
 
-    const track = trackRef.current;
-    if (!track) return;
-
-    const pos = pointerToTrack(e.clientX);
-    if (!pos) return;
+    // A new press always wins over an old one that never got its release.
+    if (gestureRef.current.pointerId !== null) {
+      cancelGesture();
+    }
 
     if (suppressTimerRef.current !== null) {
       window.clearTimeout(suppressTimerRef.current);
       suppressTimerRef.current = null;
     }
-    suppressClickRef.current = true;
+    suppressClickRef.current = false;
 
+    const pointerId = e.pointerId;
     gestureRef.current = {
-      pointerId: e.pointerId,
+      pointerId,
       startX: e.clientX,
-      downIndex: pos.index,
       isDragging: false,
       previewIndex: null,
     };
-
-    if (typeof track.setPointerCapture === "function") {
-      try {
-        track.setPointerCapture(e.pointerId);
-      } catch {
-        // Synthetic pointer events may not carry a capturable pointer id.
-      }
-    }
-
     setPressed(true);
+
+    // Moves are read at window level, so a slide still counts once the finger
+    // or pointer leaves the switch. The track's own handlers would miss those.
+    const onMove = (ev: PointerEvent) => {
+      if (ev.pointerId !== pointerId) return;
+      trackMove(ev.clientX);
+    };
+
+    const onEnd = (ev: PointerEvent) => {
+      if (ev.pointerId !== pointerId) return;
+      window.removeEventListener("pointermove", onMove, true);
+      window.removeEventListener("pointerup", onEnd, true);
+      window.removeEventListener("pointercancel", onEnd, true);
+      if (gestureRef.current.pointerId !== pointerId) return;
+      if (ev.type === "pointerup" && gestureRef.current.isDragging) {
+        finishDrag(ev.clientX);
+      } else if (ev.type === "pointercancel") {
+        cancelGesture();
+      } else {
+        endPress();
+      }
+    };
+    window.addEventListener("pointermove", onMove, true);
+    window.addEventListener("pointerup", onEnd, true);
+    window.addEventListener("pointercancel", onEnd, true);
   }
 
-  function handlePointerMove(e: React.PointerEvent<HTMLDivElement>) {
+  function trackMove(clientX: number) {
     const g = gestureRef.current;
-    if (g.pointerId !== e.pointerId) return;
+    if (g.pointerId === null) return;
 
     if (!g.isDragging) {
-      if (Math.abs(e.clientX - g.startX) <= DRAG_THRESHOLD_PX) return;
+      if (Math.abs(clientX - g.startX) <= DRAG_THRESHOLD_PX) return;
       g.isDragging = true;
+      // The click after a slide must not select the segment it ends on twice.
+      suppressClickRef.current = true;
       if (thumbRef.current) {
         thumbRef.current.dataset.dragging = "true";
       }
+      const track = trackRef.current;
+      if (track && typeof track.setPointerCapture === "function") {
+        try {
+          track.setPointerCapture(g.pointerId);
+        } catch {
+          // Synthetic pointer events may not carry a capturable pointer id.
+        }
+      }
     }
 
-    const pos = pointerToTrack(e.clientX);
+    const pos = pointerToTrack(clientX);
     if (!pos) return;
 
     thumbRef.current?.style.setProperty("--thumb-x", `${pos.clampedX}px`);
@@ -242,54 +275,34 @@ export function BottomBar({ mode, onModeChange, running, onStart, onStop }: Bott
     }
   }
 
-  function handlePointerUp(e: React.PointerEvent<HTMLDivElement>) {
-    const g = gestureRef.current;
-    if (g.pointerId !== e.pointerId) return;
+  function finishDrag(clientX: number) {
+    const lastPreview = gestureRef.current.previewIndex;
+    const targetIndex = pointerToTrack(clientX)?.index ?? lastPreview ?? activeIndexRef.current;
+    const track = trackRef.current;
+    const pointerId = gestureRef.current.pointerId;
+    endPress();
+    if (track && pointerId !== null) releaseCapture(track, pointerId);
 
-    const wasDragging = g.isDragging;
-    const downIndex = g.downIndex;
-    const lastPreview = g.previewIndex;
-
-    g.pointerId = null;
-    g.isDragging = false;
-    g.previewIndex = null;
-
-    releaseCapture(e.currentTarget, e.pointerId);
-
-    const thumb = thumbRef.current;
-    if (thumb) {
-      delete thumb.dataset.dragging;
+    const { segmentWidth } = metricsRef.current;
+    if (segmentWidth > 0) {
+      setThumbX(thumbRef.current, targetIndex * segmentWidth, false);
     }
-
-    const targetIndex = wasDragging
-      ? (pointerToTrack(e.clientX)?.index ?? lastPreview ?? activeIndexRef.current)
-      : downIndex;
-
-    if (wasDragging) {
-      const { segmentWidth } = metricsRef.current;
-      if (segmentWidth > 0) {
-        setThumbX(thumb, targetIndex * segmentWidth, false);
-      }
-    }
-
-    setPressed(false);
-    setPreviewIndex(null);
     scheduleClearClickSuppression();
 
     const nextMode = MODES[targetIndex]?.id;
-    if (nextMode && nextMode !== mode) {
+    if (nextMode && nextMode !== modeRef.current) {
       onModeChange(nextMode);
     }
   }
 
-  function handlePointerCancel(e: React.PointerEvent<HTMLDivElement>) {
-    if (gestureRef.current.pointerId !== e.pointerId) return;
-    cancelGesture();
-    releaseCapture(e.currentTarget, e.pointerId);
-  }
-
   function handleLostPointerCapture(e: React.PointerEvent<HTMLDivElement>) {
-    if (gestureRef.current.pointerId !== e.pointerId) return;
+    const g = gestureRef.current;
+    // A touch starts captured by the button under the finger. Moving capture
+    // to the track fires lostpointercapture on that button, and it bubbles up
+    // here. Only the track itself losing capture ends the slide. pointerup
+    // releases capture too; that path is handled by the window listener.
+    if (e.target !== e.currentTarget) return;
+    if (g.pointerId !== e.pointerId || !g.isDragging) return;
     cancelGesture();
   }
 
@@ -333,9 +346,6 @@ export function BottomBar({ mode, onModeChange, running, onStart, onStop }: Bott
         role="group"
         aria-label="Mode"
         onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerCancel={handlePointerCancel}
         onLostPointerCapture={handleLostPointerCapture}
         onKeyDown={handleGroupKeyDown}
         className="card-glass relative flex max-w-[330px] flex-1 touch-none select-none rounded-full p-[5px]"

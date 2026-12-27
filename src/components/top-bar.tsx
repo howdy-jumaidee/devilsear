@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { A4_DEFAULT, A4_MAX, A4_MIN } from "../lib/concert-pitch";
 import { PRESETS } from "../lib/presets";
+import { ThemeToggle } from "./theme-toggle";
 
 type TopBarProps =
   | { value: string; onChange: (id: string) => void; a4: number; onA4Change: (n: number) => void }
@@ -38,6 +39,9 @@ export function TopBar(props: TopBarProps) {
       {props.a4 !== A4_DEFAULT && (
         <span className="font-mono text-[12px] text-quiet">A4 {props.a4} Hz</span>
       )}
+      <div className="ml-auto">
+        <ThemeToggle />
+      </div>
     </div>
   );
 }
