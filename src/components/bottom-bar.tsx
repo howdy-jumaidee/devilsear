@@ -288,7 +288,11 @@ export function BottomBar({ mode, onModeChange, running, onStart, onStop }: Bott
 
   function handleLostPointerCapture(e: React.PointerEvent<HTMLDivElement>) {
     const g = gestureRef.current;
-    // pointerup releases capture too; that path is handled by the window listener.
+    // A touch starts captured by the button under the finger. Moving capture
+    // to the track fires lostpointercapture on that button, and it bubbles up
+    // here. Only the track itself losing capture ends the slide. pointerup
+    // releases capture too; that path is handled by the window listener.
+    if (e.target !== e.currentTarget) return;
     if (g.pointerId !== e.pointerId || !g.isDragging) return;
     cancelGesture();
   }
