@@ -68,6 +68,8 @@ Proposed by Opus, liked by Dee. DE-60 and DE-61 are done. DE-62 to DE-65 are eng
 
 | ID | Task | Date |
 |---|---|---|
+| DE-70 | The mode switch changes on the first tap or slide | 27 Dec 2026 |
+| DE-71 | A button to switch between light and dark mode, saved per browser | 27 Dec 2026 |
 | DE-19 | Dark mode, follows the system setting | 25 Dec 2026 |
 | DE-56 | Five first issues: #25 to #29 | 25 Dec 2026 |
 | DE-69 | The mic starts on the first tap anywhere, stays on between modes and comes back by itself | 24 Dec 2026 |
