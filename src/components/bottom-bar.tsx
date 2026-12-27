@@ -153,21 +153,12 @@ export function BottomBar({ mode, onModeChange, running, onStart, onStop }: Bott
     }, 50);
   }
 
-  function releaseCapture(track: HTMLDivElement, pointerId: number) {
-    if (
-      typeof track.hasPointerCapture === "function" &&
-      typeof track.releasePointerCapture === "function" &&
-      track.hasPointerCapture(pointerId)
-    ) {
-      track.releasePointerCapture(pointerId);
-    }
-  }
-
   // A tap selects through the buttons' own click, which every browser
   // delivers. The pointer handlers only add the pressed look and the slide.
-  // Capture starts once the pointer has moved past the drag threshold, and the
-  // press always ends on a window level pointerup or pointercancel, so a lost
-  // event can never leave the switch stuck and swallowing the next tap.
+  // The press is read at window level from pointerdown to pointerup, and
+  // nothing else can end a slide. Pointer capture is not used: Chrome may
+  // report a lost capture before the pointerup, and that used to reset a live
+  // slide to the segment it started on.
   function endPress() {
     const g = gestureRef.current;
     g.pointerId = null;
@@ -253,14 +244,6 @@ export function BottomBar({ mode, onModeChange, running, onStart, onStop }: Bott
       if (thumbRef.current) {
         thumbRef.current.dataset.dragging = "true";
       }
-      const track = trackRef.current;
-      if (track && typeof track.setPointerCapture === "function") {
-        try {
-          track.setPointerCapture(g.pointerId);
-        } catch {
-          // Synthetic pointer events may not carry a capturable pointer id.
-        }
-      }
     }
 
     const pos = pointerToTrack(clientX);
@@ -278,10 +261,7 @@ export function BottomBar({ mode, onModeChange, running, onStart, onStop }: Bott
   function finishDrag(clientX: number) {
     const lastPreview = gestureRef.current.previewIndex;
     const targetIndex = pointerToTrack(clientX)?.index ?? lastPreview ?? activeIndexRef.current;
-    const track = trackRef.current;
-    const pointerId = gestureRef.current.pointerId;
     endPress();
-    if (track && pointerId !== null) releaseCapture(track, pointerId);
 
     const { segmentWidth } = metricsRef.current;
     if (segmentWidth > 0) {
@@ -293,17 +273,6 @@ export function BottomBar({ mode, onModeChange, running, onStart, onStop }: Bott
     if (nextMode && nextMode !== modeRef.current) {
       onModeChange(nextMode);
     }
-  }
-
-  function handleLostPointerCapture(e: React.PointerEvent<HTMLDivElement>) {
-    const g = gestureRef.current;
-    // A touch starts captured by the button under the finger. Moving capture
-    // to the track fires lostpointercapture on that button, and it bubbles up
-    // here. Only the track itself losing capture ends the slide. pointerup
-    // releases capture too; that path is handled by the window listener.
-    if (e.target !== e.currentTarget) return;
-    if (g.pointerId !== e.pointerId || !g.isDragging) return;
-    cancelGesture();
   }
 
   function handleGroupKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
@@ -346,7 +315,6 @@ export function BottomBar({ mode, onModeChange, running, onStart, onStop }: Bott
         role="group"
         aria-label="Mode"
         onPointerDown={handlePointerDown}
-        onLostPointerCapture={handleLostPointerCapture}
         onKeyDown={handleGroupKeyDown}
         className="card-glass relative flex max-w-[330px] flex-1 touch-none select-none rounded-full p-[5px]"
       >
