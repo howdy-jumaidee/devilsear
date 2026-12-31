@@ -37,18 +37,17 @@ The microphone only works on `localhost` or over https. Your browser asks for pe
 ## How it works
 
 - **Pitch.** The app reads the sound from the microphone in the browser with the Web Audio API. It finds the pitch with autocorrelation, a method that compares the signal with a shifted copy of itself to find the repeat length. A clarity check throws away noise and silence.
-- **Chords.** The app measures the energy of each of the twelve notes (a chroma) and matches it against chord shapes. It knows major, minor, 7, power, sus2, sus4, 6, maj7, m7, dim, aug and add9. A confidence score decides whether a name is shown.
+- **Chords.** A small neural net, 19 kB, listens for 21 chord types on every root: major, minor, power, sus, 6ths, 7ths, 9ths, 11, 13, diminished and augmented. It shows the bass note when it is not the root, and other names for the same notes. It runs in your browser. How sure it is decides whether a name is shown.
 - **Held notes.** The note screen waits about 100 ms before it accepts a note, so a passing wobble does not count. A short slide between two notes follows the note being held, not the one it passed.
 - **Screen.** The meter and the note are updated straight from the sound, without redrawing the whole page for every frame, so the needle stays smooth on a phone.
 - **Offline.** A small service worker (`public/sw.js`) saves the page and every file it needs. With a connection you always get the newest version.
 
-The sound engine lives in `src/lib/audio-engine.ts`. The listener that connects it to the screen is in `src/hooks/use-listener.ts`.
+Pitch lives in `src/lib/audio-engine.ts`, chords in `src/lib/chord-model.ts`. The listener that connects it to the screen is in `src/hooks/use-listener.ts`.
 
 ### What it can't do yet
 
-- The chord engine knows twelve chord types. Others, like 9 and m7b5, can get a wrong name, and it does not show bass notes or inversions.
+- Power chords can get a wrong name, and the bass note of a chord on guitar is often left out. The rarest chord types have mostly been tested on mixed sounds.
 - It is tuned on recordings of guitar and piano. Other instruments and very quiet or noisy rooms may give wrong answers.
-- It works in a range of about 40 to 2000 Hz for now, which covers guitar and most of the piano but not the very bottom or top keys.
 - The engine is still being measured against recordings. See [the backlog](docs/BACKLOG.md), phase 3.
 
 ## Run it

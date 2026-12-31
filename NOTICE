@@ -6,3 +6,9 @@ Johnny Devils name, the horseshoe logo (public/favicon.ico,
 public/apple-touch-icon.png and public/icon-*.png) or other band artwork,
 which may not be used without permission. The Geist fonts in public/fonts keep
 their own SIL Open Font License 1.1.
+
+The chord model in src/lib/chord-weights.ts was trained on sounds from
+GuitarSet (Q. Xi, R. Bittner, J. Pauwels, X. Ye, J. P. Bello, 2018, CC BY 4.0,
+https://zenodo.org/records/3371780) and the University of Iowa Musical
+Instrument Samples. No recording is part of this repository. The sounds were
+cut, mixed and turned into numbers for the training.

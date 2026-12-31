@@ -6,6 +6,7 @@ Last updated 31 Dec 2026.
 
 ## Waiting on Dee
 
+- [ ] Record round 1, 30 files on the phone (DE-20). The list is in `recordings/README.md`
 - [ ] Say yes to the target numbers in the PRD, or change them
 
 ## Done: 1. Free from Lovable
@@ -18,7 +19,7 @@ Design direction, tokens, the three modes, accessibility pass, dark mode and the
 
 ## Now: 3. An engine you can trust
 
-Open since 23 December 2026. Real recordings, then a score, then fixes, chords first. Done when the targets in the PRD are met.
+Open since 23 December 2026. The engine work is built (DE-22 to DE-29 and the chord model, DE-65) and waits in one draft pull request. What is left is round 1 of Dee's recordings (DE-20), then the score on them. Done when the targets in the PRD are met.
 
 ## Later: 4. Ready for everyone learning by ear
 
