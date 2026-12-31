@@ -2,8 +2,11 @@ import { describe, expect, test } from "bun:test";
 import { CHORD_CONFIDENCE_THRESHOLD } from "../components/chord-card";
 import { ringing, type SimulatedString } from "../../scripts/score/simulate";
 import { noteToFreq } from "../lib/audio-engine";
+import { readChord } from "../lib/chord-model";
+import { hear } from "../lib/hear";
 import {
   createListenerCore,
+  jobFor,
   type AudioSource,
   type ChordReading,
   type HeldNote,
@@ -590,9 +593,19 @@ describe("createListenerCore: chord settling, transitions, doubt and frame rate"
 
     // Clean C major puts confidence well above threshold.
     const strongC = ringing(C);
-    // A quiet D# next to the E dips the confidence to about 0.53, just below
+    // A quiet D# next to the E makes the model less sure. How quiet depends on
+    // the trained weights, so look for the level that lands just below
     // CHORD_CONFIDENCE_THRESHOLD.
-    const dippedC = ringing([...C, [63, 0.3]]);
+    const dippedC = Array.from({ length: 60 }, (_, i) => ringing([...C, [63, 0.1 + i / 150]])).find(
+      (source) => {
+        const job = jobFor(source, "chord", 440);
+        const scores = job && hear(job).scores;
+        const guess = scores && readChord(scores);
+        const below = CHORD_CONFIDENCE_THRESHOLD - (guess?.confidence ?? 0);
+        return guess?.label === "C" && below > 0.01 && below < 0.07;
+      },
+    );
+    if (!dippedC) throw new Error("no level lands just below the threshold");
 
     // Starting cold on the dipped chord must not show a confident name.
     const coldEvents: (ChordReading | null)[] = [];

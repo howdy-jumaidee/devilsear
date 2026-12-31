@@ -5,11 +5,15 @@
 """Trains the small chord model and writes src/lib/chord-weights.ts.
 
     uv run scripts/chord-model/train.py <prefix from features.ts> [--out FILE]
-        [--hold-out 2] [--hidden 128] [--epochs 25]
+        [--hold-out 2] [--hidden 128] [--epochs 25] [--nets 3]
 
 One network looks at the sound from each of the twelve possible roots in turn,
 so it learns what a minor seventh is once, not twelve times. --hold-out keeps
 one GuitarSet player out of the training and scores on that player.
+
+The same training with another seed gives a net that is up to five points better
+or worse. So --nets of them are trained and their answers averaged. Written out,
+that is simply one wider net.
 """
 import argparse, base64, glob, json, re
 import numpy as np
@@ -21,7 +25,7 @@ a = argparse.ArgumentParser()
 a.add_argument("prefix"); a.add_argument("--out"); a.add_argument("--hold-out", type=int)
 a.add_argument("--hidden", type=int, default=128); a.add_argument("--epochs", type=int, default=25)
 a.add_argument("--decay", type=float, default=1e-4); a.add_argument("--noise", type=float, default=0.06)
-a.add_argument("--floor", type=float, default=4000); a.add_argument("--trust", type=float, default=700); a.add_argument("--seed", type=int, default=1)
+a.add_argument("--floor", type=float, default=4000); a.add_argument("--trust", type=float, default=700); a.add_argument("--seed", type=int, default=1); a.add_argument("--nets", type=int, default=3)
 a.add_argument("--lr", type=float, default=1e-2); a.add_argument("--balance", type=float, default=0.7); a.add_argument("--dump")
 o = a.parse_args()
 rng = np.random.default_rng(o.seed)
@@ -60,39 +64,45 @@ wb = np.where(bass == root, 0.4, 2.0).astype(np.float32)
 turn = (np.arange(12)[:, None] + np.arange(12)[None, :]) % 12  # turn[root, step] = pitch class
 views = lambda x: x[:, turn].reshape(len(x), 12, 12 * F)
 
-H = o.hidden
-P = {"W1": rng.normal(0, 0.1, (12 * F, H)), "b1": np.zeros(H), "W2": rng.normal(0, 0.1, (H, T + 2)), "b2": np.zeros(T + 2)}
-P = {k: v.astype(np.float32) for k, v in P.items()}
-
 def forward(x):
     v = views(x); h = np.maximum(0, v @ P["W1"] + P["b1"]); z = h @ P["W2"] + P["b2"]
     logits = np.concatenate([z[:, :, :T].reshape(len(x), -1), z[:, :, T].sum(1, keepdims=True) / 3], 1)
     soft = lambda l: (lambda e: e / e.sum(1, keepdims=True))(np.exp(l - l.max(1, keepdims=True)))
     return v, h, soft(logits), soft(z[:, :, T + 1])
 
-m1 = {k: np.zeros_like(v) for k, v in P.items()}; m2 = {k: np.zeros_like(v) for k, v in P.items()}
-step, B = 0, 256
-total = o.epochs * (len(train) // B)
+H = o.hidden
 print(f"{len(train)} of {N} rows for training", flush=True)
-for epoch in range(o.epochs):
-    loss = 0.0
-    order = rng.permutation(train)
-    for i in range(len(train) // B):
-        b = order[i * B:(i + 1) * B]; x = X[b]
-        x = np.clip(x + rng.normal(0, o.noise, x.shape).astype(np.float32) * (x > 0), 0, 1.2)
-        v, h, p, pb = forward(x)
-        q = p[np.arange(B), y[b]]; loss += float(-(w[b] * np.log(q + 1e-9)).mean())
-        g = p * 1.0; g[np.arange(B), y[b]] -= 1; g *= w[b, None] / B
-        has = bass[b] >= 0; gb = pb * has[:, None]; gb[has, bass[b][has]] -= 1; gb *= wb[b, None] / B
-        gz = np.empty((B, 12, T + 2), np.float32); gz[:, :, T + 1] = gb; gz[:, :, :T] = g[:, :-1].reshape(B, 12, T); gz[:, :, T] = g[:, -1:] / 3
-        gh = (gz @ P["W2"].T) * (h > 0)
-        G = {"W2": h.reshape(-1, H).T @ gz.reshape(-1, T + 2), "b2": gz.sum((0, 1)),
-             "W1": v.reshape(-1, 12 * F).T @ gh.reshape(-1, H), "b1": gh.sum((0, 1))}
-        step += 1; lr = o.lr * 0.5 * (1 + np.cos(np.pi * step / total))
-        for k in P:
-            m1[k] = 0.9 * m1[k] + 0.1 * G[k]; m2[k] = 0.999 * m2[k] + 0.001 * G[k] ** 2
-            P[k] -= (lr * (m1[k] / (1 - 0.9 ** step) / (np.sqrt(m2[k] / (1 - 0.999 ** step)) + 1e-8) + lr * o.decay * 100 * P[k])).astype(np.float32)
-    print(f"epoch {epoch + 1} loss {loss / i:.3f}", flush=True)
+nets = []
+for net in range(o.nets):
+    rng = np.random.default_rng(o.seed + net)
+    P = {"W1": rng.normal(0, 0.1, (12 * F, H)), "b1": np.zeros(H), "W2": rng.normal(0, 0.1, (H, T + 2)), "b2": np.zeros(T + 2)}
+    P = {k: v.astype(np.float32) for k, v in P.items()}
+    m1 = {k: np.zeros_like(v) for k, v in P.items()}; m2 = {k: np.zeros_like(v) for k, v in P.items()}
+    step, B = 0, 256
+    total = o.epochs * (len(train) // B)
+    for epoch in range(o.epochs):
+        loss = 0.0
+        order = rng.permutation(train)
+        for i in range(len(train) // B):
+            b = order[i * B:(i + 1) * B]; x = X[b]
+            x = np.clip(x + rng.normal(0, o.noise, x.shape).astype(np.float32) * (x > 0), 0, 1.2)
+            v, h, p, pb = forward(x)
+            q = p[np.arange(B), y[b]]; loss += float(-(w[b] * np.log(q + 1e-9)).mean())
+            g = p * 1.0; g[np.arange(B), y[b]] -= 1; g *= w[b, None] / B
+            has = bass[b] >= 0; gb = pb * has[:, None]; gb[has, bass[b][has]] -= 1; gb *= wb[b, None] / B
+            gz = np.empty((B, 12, T + 2), np.float32); gz[:, :, T + 1] = gb; gz[:, :, :T] = g[:, :-1].reshape(B, 12, T); gz[:, :, T] = g[:, -1:] / 3
+            gh = (gz @ P["W2"].T) * (h > 0)
+            G = {"W2": h.reshape(-1, H).T @ gz.reshape(-1, T + 2), "b2": gz.sum((0, 1)),
+                 "W1": v.reshape(-1, 12 * F).T @ gh.reshape(-1, H), "b1": gh.sum((0, 1))}
+            step += 1; lr = o.lr * 0.5 * (1 + np.cos(np.pi * step / total))
+            for k in P:
+                m1[k] = 0.9 * m1[k] + 0.1 * G[k]; m2[k] = 0.999 * m2[k] + 0.001 * G[k] ** 2
+                P[k] -= (lr * (m1[k] / (1 - 0.9 ** step) / (np.sqrt(m2[k] / (1 - 0.999 ** step)) + 1e-8) + lr * o.decay * 100 * P[k])).astype(np.float32)
+        print(f"net {net + 1} epoch {epoch + 1} loss {loss / i:.3f}", flush=True)
+    nets.append(P)
+P = {"W1": np.concatenate([n["W1"] for n in nets], 1), "b1": np.concatenate([n["b1"] for n in nets]),
+     "W2": np.concatenate([n["W2"] for n in nets]) / o.nets, "b2": sum(n["b2"] for n in nets) / o.nets}
+H *= o.nets
 
 THS = (0.0, 0.3, 0.4, 0.5, 0.6)
 def report(rows, title):
@@ -129,7 +139,7 @@ if testing:
     print("MIX"); report(np.flatnonzero(held_mix), "mixed chords, not trained on")
 if o.out:
     # One byte per weight. The rounding changes no answer that matters, and the
-    # whole model stays around 20 kB.
+    # whole model stays under 60 kB.
     def pack(v):
         scale = float(np.abs(v).max()) / 127
         return f'{{ scale: {scale:.8g}, bytes: "{base64.b64encode(np.round(v / scale).astype(np.int8).tobytes()).decode()}" }}'

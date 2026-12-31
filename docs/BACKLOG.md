@@ -22,7 +22,7 @@ Dee said go on 23 December 2026.
 |---|---|---|---|---|
 | DE-20 | Record test sounds, the list is in `recordings/README.md`. Round 1 is 30 files on the phone | Guitar: every string, low, middle and high on the neck, chords in several positions. Piano: low, middle and high notes, chords with inversions. On phone and laptop | Dee | M |
 | DE-22 | Read the newest half of the buffer. Built, draft pull request, waits for DE-20 | Delay down by about 90 ms, score not worse. Guitar notes: first right note 217 to 117 ms | Neon | S |
-| DE-23 | Chord detection that separates bass notes and ignores overtones. Built, draft pull request, waits for DE-20 | Chord score up on recordings. GuitarSet: 48.9 to 89.3% right | Opus | L |
+| DE-23 | Chord detection that separates bass notes and ignores overtones. Built, draft pull request, waits for DE-20 | Chord score up on recordings. GuitarSet: 48.9 to 88.0% right | Opus | L |
 | DE-24 | Chords, group 1. Built, draft pull request, waits for DE-20. Power chords are the weak spot, 11 of 18 right | Power, sus2, sus4, 6, maj7, m7, dim, aug, add9. Major, minor and 7th do not get worse | Opus | M |
 | DE-24b | Chords, group 2. Built, draft pull request, waits for DE-20. Mostly tested on mixed chords | 9ths, 11ths, 13ths, m7b5, dim7, mMaj7. Group 1 does not get worse | Opus | L |
 | DE-24c | Bass note and twin names. Built, draft pull request, waits for DE-20. The bass shows on piano, seldom on guitar | Shows C/G, and shows both names when two chords share the same notes | Opus | M |

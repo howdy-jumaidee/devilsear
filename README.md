@@ -37,7 +37,7 @@ The microphone only works on `localhost` or over https. Your browser asks for pe
 ## How it works
 
 - **Pitch.** The app reads the sound from the microphone in the browser with the Web Audio API. It finds the pitch with autocorrelation, a method that compares the signal with a shifted copy of itself to find the repeat length. A clarity check throws away noise and silence.
-- **Chords.** A small neural net, 19 kB, listens for 21 chord types on every root: major, minor, power, sus, 6ths, 7ths, 9ths, 11, 13, diminished and augmented. It shows the bass note when it is not the root, and other names for the same notes. It runs in your browser. How sure it is decides whether a name is shown.
+- **Chords.** A small neural net, 56 kB, listens for 21 chord types on every root: major, minor, power, sus, 6ths, 7ths, 9ths, 11, 13, diminished and augmented. It shows the bass note when it is not the root, and other names for the same notes. It runs in your browser. How sure it is decides whether a name is shown.
 - **Held notes.** The note screen waits about 100 ms before it accepts a note, so a passing wobble does not count. A short slide between two notes follows the note being held, not the one it passed.
 - **Screen.** The meter and the note are updated straight from the sound, without redrawing the whole page for every frame, so the needle stays smooth on a phone.
 - **Offline.** A small service worker (`public/sw.js`) saves the page and every file it needs. With a connection you always get the newest version.

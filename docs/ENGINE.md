@@ -63,7 +63,7 @@ In silence, `pitchStore` emits `-1` immediately, while the held note stays visib
 
 ## 5. Chords
 
-A small neural net names chords. It is `19` kB, it runs in the browser, and no sound leaves the device. Chord mode listens whenever `bufferRms` exceeds `0.006` (`CHORD_RMS_MIN`, `src/hooks/use-listener.ts`).
+A small neural net names chords. It is `56` kB, it runs in the browser, and no sound leaves the device. Chord mode listens whenever `bufferRms` exceeds `0.006` (`CHORD_RMS_MIN`, `src/hooks/use-listener.ts`).
 
 **What the net gets.** `chordFeatures` (`src/lib/chord-features.ts`) turns each spectrum into seven numbers for each of the twelve pitch classes:
 
@@ -87,13 +87,15 @@ After `1500` ms of silence (`CHORD_CLEAR_MS`) the name goes away. Below the thre
 
 **How it was trained.** `scripts/chord-model/train.py` trains it on chords from GuitarSet, on chords mixed from real single notes of guitar and piano (`scripts/score/mix-chords.ts`), and on single notes, talk and noise as "no chord". Each sound is used twice: as it is, and with weak bass and noise, like a phone on a music stand.
 
+**Three nets in one.** The same training with another random seed moves the score by several points: six nets got 85.6 to 90.7% of major, minor and 7th on players 0 to 2. So three are trained and their answers averaged, which is the same as one wider net. Two separate groups of three got 88.9 and 88.8%. A single run is not enough to call a change in the training better.
+
 ## 6. Known weak spots
 
 Tracked in [`docs/BACKLOG.md`](BACKLOG.md):
 
 * **Not scored on our own recordings.** Only on open ones, see section 8 (`DE-20`). No phone recording has been near this engine yet.
-* **Power chords.** Right in 11 of 18 on GuitarSet. The model often hears a third that is not there. On players 0 to 2, where nearly all of them come from one player, it got 32% right and the old rules 68%.
-* **Slash chords on guitar.** The bass note shows in 18 of 103. When it shows it is nearly always right. On mixed piano chords it is 44 of 48.
+* **Power chords.** Right in 11 of 18 on GuitarSet. The model often hears a third nobody played: the fifth harmonic of the root is a major third, and it is loud on steel strings. On players 0 to 2, where nearly all power chords come from one player, it got 30% right and the old rules 68%. Tried on 31 December 2026 without luck: a bonus for the power chord while no third is heard (better on that one player, no better on players 3 to 5, and it named hum and single notes), and training on brighter sound. More recorded power chords from more players is the likely cure.
+* **Slash chords on guitar.** The bass note shows in 18 of 103. When it shows it is nearly always right. On mixed piano chords it is 43 of 48.
 * **Rare chords on a real guitar.** dim, aug, 11, 13, mMaj7 and most 9ths have only been tested on mixed chords.
 * **Talk in chord mode.** Two of seven recordings of talk got a chord name for a moment.
 * **Low hum in note mode.** The volume gate is lower, so a loud 50 Hz hum can show as G1.
@@ -141,17 +143,17 @@ Too few to say anything about: sus2 (5), sus4, dim, aug and add9. Those are only
 
 ### The chord model, 31 December 2026
 
-Every choice was made on players 0 to 2. The table is players 3 to 5, each scored by a model that never heard that player. The model in the app has the same settings but learned from all six, so it has no clean GuitarSet score of its own. This table is the best estimate of it. The set was run again after changes to the listener, with the same result, and no choice was made from it.
+Every choice was made on players 0 to 2. The table is players 3 to 5, each scored by a model that never heard that player. The model in the app has the same settings but learned from all six, so it has no clean GuitarSet score of its own. This table is the best estimate of it. The set was run several times, after changes chosen on players 0 to 2. An earlier single net got 89.3% here. That was a lucky seed: two others got 86.4 and 87.8%.
 
 | GuitarSet, 689 chords | First engine | `DE-24` rules | Model |
 |---|---|---|---|
-| All: right / wrong | 48.9 / 47.2% | 65.6 / 21.9% | 89.3 / 10.6% |
-| Major, minor, 7th: right when a name is shown | 84.9% | 89.6% | 94.3% |
-| All other types: right when a name is shown | 0% | 49.3% | 82.5% |
-| 7th, 71 chords: right / wrong | 69.0 / 28.2% | 54.9 / 31.0% | 84.5 / 15.5% |
-| maj7, 117 chords: right / wrong | 0 / 88.9% | 46.2 / 31.6% | 88.9 / 11.1% |
-| m7, 72 chords: right / wrong | 0 / 95.8% | 47.2 / 37.5% | 83.3 / 16.7% |
-| m7b5, 36 chords: right / wrong | 0 / 91.7% | 0 / 52.8% | 83.3 / 13.9% |
+| All: right / wrong | 48.9 / 47.2% | 65.6 / 21.9% | 88.0 / 11.8% |
+| Major, minor, 7th: right when a name is shown | 84.9% | 89.6% | 94.5% |
+| All other types: right when a name is shown | 0% | 49.3% | 79.4% |
+| 7th, 71 chords: right / wrong | 69.0 / 28.2% | 54.9 / 31.0% | 83.1 / 16.9% |
+| maj7, 117 chords: right / wrong | 0 / 88.9% | 46.2 / 31.6% | 87.2 / 12.8% |
+| m7, 72 chords: right / wrong | 0 / 95.8% | 47.2 / 37.5% | 76.4 / 22.2% |
+| m7b5, 36 chords: right / wrong | 0 / 91.7% | 0 / 52.8% | 86.1 / 13.9% |
 | Power, 18 chords: right / wrong | 0 / 88.9% | 61.1 / 27.8% | 61.1 / 38.9% |
 | First right name, median | 383 ms | 500 ms | 400 ms |
 
@@ -161,8 +163,8 @@ Chords mixed from real single notes, all 21 types, 24 of each. They are clean, t
 
 | Mixed chords | First engine | `DE-24` rules | Model |
 |---|---|---|---|
-| Guitar, 504: right / wrong | 13.7 / 78.4% | 43.7 / 31.3% | 91.1 / 8.5% |
-| Piano, 504: right / wrong | 10.9 / 86.1% | 35.7 / 21.2% | 96.2 / 3.6% |
+| Guitar, 504: right / wrong | 13.7 / 78.4% | 43.7 / 31.3% | 91.7 / 7.5% |
+| Piano, 504: right / wrong | 10.9 / 86.1% | 35.7 / 21.2% | 97.2 / 2.2% |
 | Talk, noise and hum, 22: no name shown | 50% | 95.5% | 90.9% |
 
 Single notes, `DE-22`, `DE-24d` and `DE-28`:
