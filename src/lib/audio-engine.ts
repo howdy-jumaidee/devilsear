@@ -35,12 +35,14 @@ export const CLARITY_MIN = 0.7;
 // octave-doubling error that plagues plain autocorrelation.
 // Returns { freq, clarity } where clarity is the NSDF peak height (0..1).
 export function autoCorrelate(
-  buf: Float32Array,
+  recent: Float32Array,
   sampleRate: number,
 ): { freq: number; clarity: number } {
-  // Use up to 4096 samples of the 8192 buffer: ~93 ms at 44.1 kHz — still
-  // ~7.5 periods of low E, and keeps the O(W·τ) work under budget.
-  const SIZE = Math.min(buf.length, 4096);
+  // Use 4096 samples of the 8192 buffer: ~93 ms at 44.1 kHz, still ~7.5
+  // periods of low E, and keeps the O(W·τ) work under budget. The newest ones
+  // are at the end. Reading from the start answered 85 to 93 ms late.
+  const SIZE = Math.min(recent.length, 4096);
+  const buf = recent.subarray(recent.length - SIZE);
 
   // Volume gate (raised slightly to reject room hum / hiss).
   let rms = 0;

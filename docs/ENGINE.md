@@ -15,7 +15,7 @@ The engine uses ASCII sharps (`NOTE_NAMES`, `audio-engine.ts`). `noteWords` and 
 
 ## 2. Pitch
 
-A steady note is a repeating wave: frequency (Hz) is repeats per second, and period is one repeat in samples. `autoCorrelate` (`src/lib/audio-engine.ts`) reads the first `4096` samples (`SIZE`), about `93` ms at `44100` Hz (`AudioEngine.sampleRate`).
+A steady note is a repeating wave: frequency (Hz) is repeats per second, and period is one repeat in samples. `autoCorrelate` (`src/lib/audio-engine.ts`) reads the newest `4096` samples (`SIZE`) of the buffer, about `93` ms at `44100` Hz (`AudioEngine.sampleRate`).
 
 First comes a volume gate: `rms` over `SIZE` samples must reach `0.01` (`autoCorrelate`), or it returns `{ freq: -1, clarity: 0 }` to drop room hum.
 
@@ -80,7 +80,6 @@ Tracked in [`docs/BACKLOG.md`](BACKLOG.md):
 * **Only three chord types.** `TEMPLATES` (`audio-engine.ts`) covers major, minor and dominant seventh only, missing power, sus, 6th, maj7, m7, dim, aug, add9 and extended chords (`DE-24`, `DE-24b`).
 * **No bass note and overtone bleed.** Folding octaves into `12` buckets (`computeChroma`) drops the bass note, omitting slash chords (`C/G`) and twin names (`C6`/`Am7`), while harmonics skew matches (`DE-23`, `DE-24c`).
 * **Short range.** `autoCorrelate` stops at `40` to `2000` Hz and `computeChroma` starts at `55` Hz (`minFreq`), missing piano extremes (A0 to C8) and top guitar frets (`DE-24d`).
-* **Old buffer half.** `autoCorrelate` reads the first `4096` samples (`SIZE`) of `8192` (`AudioEngine.fftSize`), adding roughly `93` ms of lag at `44100` Hz (`DE-22`).
 * **Chord flashes during attack.** `step` (`use-listener.ts`) matches once volume clears `0.015` RMS, before strings settle (`DE-25`), and `0.55` (`CHORD_CONFIDENCE_THRESHOLD`) still passes wrong chords (`DE-26`).
 * **Wide in tune window and note errors.** Tuner accepts `5` cents (`bandFor`; target `3` cents, `DE-27`), and real single note errors need measurement (`DE-28`).
 * **Main thread work.** Detection runs inside `requestAnimationFrame` (`useListener`), risking dropped frames on phones (`DE-29`).
