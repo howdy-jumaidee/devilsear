@@ -2,21 +2,21 @@
 
 Dee's list for Devil's Ear. Open things first, finished things at the bottom. Tasks and details are in [BACKLOG.md](BACKLOG.md). There are no dates yet. Order matters, dates come when Dee sets them.
 
-Last updated 23 Dec 2026.
+Last updated 31 Dec 2026.
 
 ## Waiting on Dee
 
 - [ ] Say yes to the target numbers in the PRD, or change them
 
-## Now: 1. Free from Lovable
+## Done: 1. Free from Lovable
 
-Done when the app is live on its new host and the Lovable version is unpublished.
+Live on Vercel, Lovable unpublished, GitHub disconnected (23 Dec 2026).
 
-## Next: 2. A new look
+## Done: 2. A new look
 
-Started 23 Dec 2026 with the design direction (DE-10). Dee and Opus settle one screen in three states. Then tokens, then the build. Done when all three modes use the new design and pass the accessibility check.
+Design direction, tokens, the three modes, accessibility pass, dark mode and the mode switch (DE-10 to DE-19, DE-70, DE-71).
 
-## Then: 3. An engine you can trust
+## Now: 3. An engine you can trust
 
 Open since 23 December 2026. Real recordings, then a score, then fixes, chords first. Done when the targets in the PRD are met.
 
