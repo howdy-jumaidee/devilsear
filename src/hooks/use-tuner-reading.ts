@@ -47,8 +47,15 @@ function median(nums: number[]): number {
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
 
-export function bandFor(cents: number): CentsBand {
-  if (Math.abs(cents) <= 5) return "in";
+// A string turns green within 3 cents and stays green until it is more than 5
+// off. With one limit for both, a held string near the edge would blink.
+const IN_TUNE_CENTS = 3;
+const STAYS_IN_TUNE_CENTS = 5;
+// Readings in the running median, about 0.1 s of sound at 60 frames a second.
+const MEDIAN_FRAMES = 7;
+
+export function bandFor(cents: number, wasInTune = false): CentsBand {
+  if (Math.abs(cents) <= (wasInTune ? STAYS_IN_TUNE_CENTS : IN_TUNE_CENTS)) return "in";
   if (cents < -15) return "flat";
   if (cents < 0) return "little-flat";
   if (cents > 15) return "sharp";
@@ -71,7 +78,7 @@ function fineEqual(a: TunerFine, b: TunerFine): boolean {
 
 /**
  * Stateful tuner computation run inside the pitch store subscriber: target
- * lock with hysteresis, median of three, and cents maths. Identical maths to
+ * lock with hysteresis, running median, and cents maths. Identical maths to
  * the previous render-time hook, without triggering React renders per frame.
  */
 export function createTunerTracker(
@@ -194,23 +201,26 @@ export function createTunerTracker(
     const name = targetMidi != null ? NOTE_NAMES[(targetMidi + 1200) % 12] : detected.name;
     const octave = targetMidi != null ? Math.floor(targetMidi / 12) - 1 : detected.octave;
 
-    // Light median-of-3 on cents to reject single-frame outliers.
+    // Running median on cents: rejects stray frames and steadies a held string.
+    // A new target starts clean, or the old string would slow it down.
+    const newTarget = coarse.targetMidi !== targetMidi;
+    if (newTarget) history = [];
     let cents: number | null = null;
     if (targetMidi != null) {
       const rawCents = 1200 * Math.log2(scaled / noteToFreq(targetMidi));
       history.push(rawCents);
-      if (history.length > 3) history.shift();
+      if (history.length > MEDIAN_FRAMES) history.shift();
       cents = Math.max(-50, Math.min(50, Math.round(median(history))));
     }
 
-    const inTune = cents != null && Math.abs(cents) <= 5;
+    const band = cents == null ? null : bandFor(cents, !newTarget && coarse.state === "in");
     emitFine({ cents, hz: pitch });
     emitCoarse({
-      state: cents == null ? "idle" : inTune ? "in" : "off",
+      state: band == null ? "idle" : band === "in" ? "in" : "off",
       name,
       octave,
       targetMidi,
-      band: cents == null ? null : bandFor(cents),
+      band,
     });
   };
 

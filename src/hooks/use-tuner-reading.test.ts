@@ -17,14 +17,39 @@ describe("bandFor", () => {
     expect(bandFor(-50)).toBe("flat");
     expect(bandFor(-16)).toBe("flat");
     expect(bandFor(-15)).toBe("little-flat");
-    expect(bandFor(-6)).toBe("little-flat");
-    expect(bandFor(-5)).toBe("in");
+    expect(bandFor(-4)).toBe("little-flat");
+    expect(bandFor(-3)).toBe("in");
     expect(bandFor(0)).toBe("in");
-    expect(bandFor(5)).toBe("in");
-    expect(bandFor(6)).toBe("little-sharp");
+    expect(bandFor(3)).toBe("in");
+    expect(bandFor(4)).toBe("little-sharp");
     expect(bandFor(15)).toBe("little-sharp");
     expect(bandFor(16)).toBe("sharp");
     expect(bandFor(50)).toBe("sharp");
+  });
+});
+
+describe("the in tune window (DE-27)", () => {
+  test("turns green within 3 cents and lets go only past 5", () => {
+    expect(bandFor(5, true)).toBe("in");
+    expect(bandFor(-5, true)).toBe("in");
+    expect(bandFor(6, true)).toBe("little-sharp");
+    expect(bandFor(-6, true)).toBe("little-flat");
+  });
+
+  test("a held string that wavers around the edge does not blink", () => {
+    const states: string[] = [];
+    const tracker = createTunerTracker(standard, (next) => states.push(next.state));
+    for (let i = 0; i < 300; i++) tracker.update(freqAtCents(45, 3 + Math.sin(i * 0.3) * 1.5));
+    expect(states.filter((s) => s === "in")).toHaveLength(1);
+    expect(states.at(-1)).toBe("in");
+  });
+
+  test("green on one string does not widen the window for the next", () => {
+    const events: TunerCoarse[] = [];
+    const tracker = createTunerTracker(standard, (next) => events.push(next));
+    for (let i = 0; i < 10; i++) tracker.update(freqAtCents(45, 0));
+    tracker.update(freqAtCents(50, 5));
+    expect(events.at(-1)).toMatchObject({ targetMidi: 50, state: "off", band: "little-sharp" });
   });
 });
 
@@ -58,18 +83,18 @@ describe("createTunerTracker", () => {
     const coarseEvents: TunerCoarse[] = [];
     const tracker = createTunerTracker(standard, (next) => coarseEvents.push(next));
 
-    // Fill 3 frames at -20 cents (flat)
-    for (let i = 0; i < 3; i++) tracker.update(freqAtCents(45, -20));
+    // Fill the median at -20 cents (flat)
+    for (let i = 0; i < 7; i++) tracker.update(freqAtCents(45, -20));
     // Move to -10 cents (little-flat)
-    for (let i = 0; i < 3; i++) tracker.update(freqAtCents(45, -10));
+    for (let i = 0; i < 7; i++) tracker.update(freqAtCents(45, -10));
     // Move to -2 cents (in tune)
-    for (let i = 0; i < 3; i++) tracker.update(freqAtCents(45, -2));
+    for (let i = 0; i < 7; i++) tracker.update(freqAtCents(45, -2));
     // Stay in tune at +3 cents (still in tune -> no new coarse event)
-    for (let i = 0; i < 3; i++) tracker.update(freqAtCents(45, 3));
+    for (let i = 0; i < 7; i++) tracker.update(freqAtCents(45, 3));
     // Move to +10 cents (little-sharp)
-    for (let i = 0; i < 3; i++) tracker.update(freqAtCents(45, 10));
+    for (let i = 0; i < 7; i++) tracker.update(freqAtCents(45, 10));
     // Move to +25 cents (sharp)
-    for (let i = 0; i < 3; i++) tracker.update(freqAtCents(45, 25));
+    for (let i = 0; i < 7; i++) tracker.update(freqAtCents(45, 25));
     // Drop signal -> idle
     tracker.update(-1);
     // Repeated silence -> no extra coarse event
@@ -86,7 +111,7 @@ describe("createTunerTracker", () => {
     expect(tracker.fineStore.get()).toEqual({ cents: null, hz: null });
   });
 
-  test("rejects a single-frame outlier via median of three", () => {
+  test("rejects a single-frame outlier via running median", () => {
     const tracker = createTunerTracker(standard, () => {});
 
     tracker.update(freqAtCents(45, -10));
@@ -192,7 +217,7 @@ describe("createTunerTracker", () => {
     const coarseEvents: TunerCoarse[] = [];
     const tracker = createTunerTracker(chroma, (next) => coarseEvents.push(next), 442);
 
-    for (let i = 0; i < 3; i++) tracker.update(442);
+    for (let i = 0; i < 7; i++) tracker.update(442);
     expect(coarseEvents.at(-1)).toEqual({
       state: "in",
       name: "A",
@@ -206,7 +231,7 @@ describe("createTunerTracker", () => {
 
     const flatEvents: TunerCoarse[] = [];
     const flatTracker = createTunerTracker(chroma, (next) => flatEvents.push(next), 442);
-    for (let i = 0; i < 3; i++) flatTracker.update(440);
+    for (let i = 0; i < 7; i++) flatTracker.update(440);
     expect(flatEvents.at(-1)).toEqual({
       state: "off",
       name: "A",
@@ -241,7 +266,7 @@ describe("createTunerTracker", () => {
     const tracker = createTunerTracker(standard, () => {});
 
     // Lock on A2 (45) and fill the history with a sharp reading.
-    for (let i = 0; i < 3; i++) tracker.update(freqAtCents(45, 30));
+    for (let i = 0; i < 7; i++) tracker.update(freqAtCents(45, 30));
     expect(tracker.fineStore.get().cents).toBe(30);
 
     expect(tracker.setA4(442)).toBe(true);
@@ -258,7 +283,7 @@ describe("createTunerTracker", () => {
 
     // 500 is clamped to 450, so a real 450 Hz reads A4 in tune.
     expect(tracker.setA4(500)).toBe(true);
-    for (let i = 0; i < 3; i++) tracker.update(450);
+    for (let i = 0; i < 7; i++) tracker.update(450);
     expect(coarseEvents.at(-1)).toEqual({
       state: "in",
       name: "A",
