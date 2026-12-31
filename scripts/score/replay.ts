@@ -118,7 +118,8 @@ function chordReadingToShown(chord: ChordReading | null): ShownAnswer | null {
   if (parseChord(chord.label) == null) return null;
   const parsed = parseChordName(chord.label);
   if (!parsed) return null;
-  return { key: parsed.key, label: parsed.label };
+  const also = chord.also.flatMap((name) => parseChordName(name)?.key ?? []);
+  return { key: parsed.key, label: parsed.label, also, bass: chord.bass };
 }
 
 function heldNoteToShown(held: HeldNote | null): ShownAnswer | null {
@@ -152,10 +153,26 @@ export function replaySamples(
   let paused = false;
   let nextWakeCheckMs = 0;
 
+  // The note after the slash can change while the name stays. The answer keeps
+  // the one that was on screen the longest.
+  let bassNow: string | null = null;
+  let bassSinceMs = 0;
+  let bassTimes = new Map<string | null, number>();
+  const closeBass = () => {
+    const shownFor = (bassTimes.get(bassNow) ?? 0) + currentTimeMs - bassSinceMs;
+    bassTimes.set(bassNow, shownFor);
+    bassSinceMs = currentTimeMs;
+    if (currentShown?.bass === undefined) return;
+    currentShown.bass = [...bassTimes].reduce((a, b) => (b[1] > a[1] ? b : a))[0];
+  };
+
   const recordShown = (next: ShownAnswer | null) => {
     const prevKey = currentShown?.key ?? null;
     const nextKey = next?.key ?? null;
+    closeBass();
+    bassNow = next?.bass ?? null;
     if (prevKey === nextKey) return;
+    bassTimes = new Map();
     currentShown = next;
     events.push({ timeMs: currentTimeMs, shown: next });
   };
@@ -206,5 +223,6 @@ export function replaySamples(
     }
   }
 
+  closeBass();
   return { events, onsetMs, durationMs, centsSamples };
 }

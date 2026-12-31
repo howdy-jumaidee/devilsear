@@ -1,14 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CHORD_CONFIDENCE_THRESHOLD } from "../components/chord-card";
-import {
-  analyzeChordSpectrum,
-  AudioEngine,
-  autoCorrelate,
-  bestChord,
-  CLARITY_MIN,
-  freqToNote,
-} from "../lib/audio-engine";
+import { AudioEngine, CLARITY_MIN, freqToNote } from "../lib/audio-engine";
+import { CHORD_SCORE_COUNT, type ChordGuess, readChord } from "../lib/chord-model";
 import { A4_DEFAULT, toA440 } from "../lib/concert-pitch";
+import { hear, type Heard, type HearJob } from "../lib/hear";
+import { createHearing } from "../lib/hearing";
 import type { MicError } from "../lib/mic-errors";
 import { createMicKeeper } from "../lib/mic-keeper";
 import type { Mode } from "../lib/presets";
@@ -21,11 +17,22 @@ export type PitchStore = {
 };
 
 export type HeldNote = { midi: number; freq: number };
-export type ChordReading = { label: string; confidence: number };
+export type ChordReading = ChordGuess;
 export type AudioSource = Pick<
   AudioEngine,
   "getTimeDomain" | "getFrequencyData" | "sampleRate" | "fftSize"
 >;
+
+/** What has to be worked out before a step. Null when there is no sound yet. */
+export function jobFor(engine: AudioSource, mode: Mode, a4: number): HearJob | null {
+  const { sampleRate, fftSize } = engine;
+  if (mode === "chord") {
+    const spectrum = engine.getFrequencyData();
+    return spectrum && { want: "chord", spectrum, sampleRate, fftSize, a4 };
+  }
+  const samples = engine.getTimeDomain();
+  return samples && { want: "pitch", samples, sampleRate };
+}
 
 export function useListener(mode: Mode, a4: number = A4_DEFAULT) {
   const [running, setRunning] = useState(false);
@@ -53,6 +60,7 @@ export function useListener(mode: Mode, a4: number = A4_DEFAULT) {
       onError: setError,
     }),
   );
+  const [hearing] = useState(() => createHearing());
   const { pitchStore } = core;
 
   const start = useCallback(() => keeper.start(), [keeper]);
@@ -86,20 +94,33 @@ export function useListener(mode: Mode, a4: number = A4_DEFAULT) {
     }
 
     core.resume(performance.now());
+    let listening = true;
     const loop = () => {
       const engine = keeper.engine();
-      const now = performance.now();
-      if (!engine || !core.step(engine, mode, now, isReferenceToneAudible(now), a4)) return;
+      if (!listening || !engine) return;
       rafRef.current = requestAnimationFrame(loop);
+      // Still working on the last moment: skip this one, never queue.
+      if (hearing.busy()) return;
+      const now = performance.now();
+      const job = jobFor(engine, mode, a4);
+      if (!job) return;
+      hearing.ask(job, (heard) => {
+        // The answer can come after a mode change or a pause. Then it is old.
+        if (!listening) return;
+        listening = core.step(engine, mode, now, isReferenceToneAudible(now), a4, heard);
+      });
     };
     rafRef.current = requestAnimationFrame(loop);
     return () => {
+      listening = false;
       if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
     };
     // a4 is in the deps so a change reaches step on the next frame. Only the
     // animation loop restarts here; the keeper is untouched, so the microphone
     // keeps running.
-  }, [core, keeper, running, mode, paused, a4]);
+  }, [core, hearing, keeper, running, mode, paused, a4]);
+
+  useEffect(() => () => hearing.close(), [hearing]);
 
   return { running, wanted, paused, error, pitchStore, heldNote, chord, start, stop };
 }
@@ -110,25 +131,32 @@ const IDLE_PAUSE_MS = 20_000;
 const NOTE_RELEASE_MS = 2_000;
 const CHORD_DECAY_MS = 130;
 const CHORD_CLEAR_MS = 1_500;
-// Time constants for chord smoothing and silence decay, so chord mode behaves
-// the same at any screen refresh rate. The 8192 sample FFT already spans
-// ~186 ms, so a short 25 ms chroma smoother steadies jitter without adding lag.
-const CHROMA_SMOOTH_TAU_MS = 25;
-const CHORD_DECAY_TAU_MS = 100;
-// Wait past the initial pick attack and slow strum before naming a chord, and
-// skip the attack frames so they do not pollute the smoothed chroma.
+// Quieter than this counts as silence in chord mode. The model says "no chord"
+// for noise, so the gate can let soft playing through.
+const CHORD_RMS_MIN = 0.006;
+// The scores of the last moments are averaged over about this long, whatever
+// the frame rate of the screen.
+const CHORD_SMOOTH_TAU_MS = 80;
+// Skip the pick attack and most of a slow strum before listening for a chord.
 const CHORD_SETTLE_MS = 60;
-// Cosine similarity between the new chroma frame and the smoothed chroma below
-// which the sound has clearly changed (distinct triads share at most 2/3, and
-// a fifth change like C to G shares 1/3).
-const CHORD_CHANGE_SIM = 0.55;
 // Hysteresis band below CHORD_CONFIDENCE_THRESHOLD so a steady chord does not
 // flicker to "Not sure" on small dips in confidence.
-const CHORD_HYSTERESIS = 0.04;
+const CHORD_HYSTERESIS = 0.1;
 // Clamp frame delta so a backgrounded tab does not cause wild jumps.
 const MAX_DT_MS = 250;
 const HOLD_LOCK_MS = 100;
 const HOLD_TOLERANCE_SEMITONES = 0.6;
+// A name stays this long after the sound gets unclear, so a chord that fades
+// does not turn into a question mark at once.
+const CHORD_DOUBT_MS = 300;
+// A new name has to hold this long before it replaces one on screen. While one
+// chord rings into the next, the mix of both can sound like a third.
+const CHORD_CHANGE_MS = 100;
+// The bass has to stay the same this long before the note after the slash
+// changes. Without it the name flips between C and C/G.
+const BASS_STEADY_MS = 200;
+// Sound, but no chord in it: the screen says it is not sure.
+const NOT_A_CHORD: ChordReading = { label: "", confidence: 0, bass: null, also: [] };
 const EMPTY_HOLD = { midi: -1, freq: -1, startTs: 0 };
 
 function chordRootPrefix(label: string): string {
@@ -136,7 +164,7 @@ function chordRootPrefix(label: string): string {
 }
 
 function isPowerLabel(label: string): boolean {
-  return label.endsWith("5");
+  return /^[A-G]#?5$/.test(label);
 }
 
 // Power and sus chords say that the third is missing. It is often just quiet,
@@ -157,19 +185,6 @@ function bufferRms(buf: Float32Array): number {
   return Math.sqrt(sum / buf.length);
 }
 
-function chromaSimilarity(a: number[], b: number[]): number {
-  let dot = 0;
-  let normA = 0;
-  let normB = 0;
-  for (let i = 0; i < 12; i++) {
-    dot += a[i] * b[i];
-    normA += a[i] * a[i];
-    normB += b[i] * b[i];
-  }
-  const denom = Math.sqrt(normA * normB);
-  return denom > 0 ? dot / denom : 0;
-}
-
 export function createListenerCore(
   initialMode: Mode,
   onHeldNote: (note: HeldNote | null) => void,
@@ -183,17 +198,21 @@ export function createListenerCore(
   const listeners = new Set<(pitch: number) => void>();
   let hold = { ...EMPTY_HOLD };
   let lastHeld: HeldNote | null = null;
-  const chromaSmoothed = new Array<number>(12).fill(0);
-  const bassSmoothed = new Array<number>(12).fill(0);
-  let singleNoteSmoothed = 0;
+  const scores = new Float32Array(CHORD_SCORE_COUNT);
   let hasChord = false;
   let lastChordStepAt = 0;
   let inChordSound = false;
-  let hasChroma = false;
+  let hasScores = false;
   let strumStartAt = 0;
   let shownLabel: string | null = null;
+  let doubtSince: number | null = null;
   let strumFullRoot: string | null = null;
   let thirdlessSince: number | null = null;
+  let shownBass: string | null = null;
+  let bassHeard: string | null = null;
+  let bassSince = 0;
+  let nextLabel: string | null = null;
+  let nextSince = 0;
   let emittedKey: string | null = null;
 
   const emitPitch = (value: number) => {
@@ -228,39 +247,39 @@ export function createListenerCore(
     lastHeld = next;
     onHeldNote(next);
   };
+  // What the screen shows for a reading. Nothing is sent when this stays the
+  // same, so a ringing chord does not redraw the page sixty times a second.
+  const chordKey = (next: ChordReading | null): string | null => {
+    if (next === null) return null;
+    if (next.confidence < CHORD_CONFIDENCE_THRESHOLD) return "unsure";
+    return `show:${next.label}/${next.bass ?? ""}`;
+  };
+
   const setChordState = (next: ChordReading | null) => {
     hasChord = next !== null;
-    emittedKey =
-      next === null
-        ? null
-        : next.confidence >= CHORD_CONFIDENCE_THRESHOLD
-          ? `show:${next.label}`
-          : "unsure";
+    emittedKey = chordKey(next);
+    shownBass = next?.bass ?? null;
     onChord(next);
   };
 
   const emitChordIfChanged = (next: ChordReading | null) => {
-    const nextKey =
-      next === null
-        ? null
-        : next.confidence >= CHORD_CONFIDENCE_THRESHOLD
-          ? `show:${next.label}`
-          : "unsure";
-    if (nextKey === emittedKey) return;
-    setChordState(next);
+    if (chordKey(next) !== emittedKey) setChordState(next);
   };
 
   const resetChordState = () => {
-    chromaSmoothed.fill(0);
-    bassSmoothed.fill(0);
-    singleNoteSmoothed = 0;
     lastChordStepAt = 0;
     inChordSound = false;
-    hasChroma = false;
+    hasScores = false;
     strumStartAt = 0;
     shownLabel = null;
+    doubtSince = null;
     strumFullRoot = null;
     thirdlessSince = null;
+    shownBass = null;
+    bassHeard = null;
+    bassSince = 0;
+    nextLabel = null;
+    nextSince = 0;
   };
 
   const resetModeState = () => {
@@ -284,7 +303,14 @@ export function createListenerCore(
     now: number,
     ownTone = false,
     a4: number = A4_DEFAULT,
+    // Worked out ahead of time by the worker. Worked out here when missing.
+    heard?: Heard,
   ): boolean => {
+    const listen = (): Heard | null => {
+      if (heard) return heard;
+      const job = jobFor(engine, mode, a4);
+      return job && hear(job);
+    };
     // The mic hears the app's own reference tone, which always reads as in
     // tune. Show nothing until it has faded (DE-66).
     if (ownTone) {
@@ -296,9 +322,9 @@ export function createListenerCore(
     let sawSignal = false;
 
     if (mode === "tuner" || mode === "note") {
-      const buf = engine.getTimeDomain();
-      if (buf) {
-        const { freq: f, clarity } = autoCorrelate(buf, engine.sampleRate);
+      const pitch = listen()?.pitch;
+      if (pitch) {
+        const { freq: f, clarity } = pitch;
         if (f > 0 && clarity >= CLARITY_MIN) {
           sawSignal = true;
           const next = followPitch(f, mode === "note" ? 0.85 : 0.5);
@@ -339,67 +365,45 @@ export function createListenerCore(
     } else if (mode === "chord") {
       const dt = lastChordStepAt > 0 ? Math.max(0, Math.min(now - lastChordStepAt, MAX_DT_MS)) : 0;
       lastChordStepAt = now;
-      const spec = engine.getFrequencyData();
       const timeBuf = engine.getTimeDomain();
       const rms = timeBuf ? bufferRms(timeBuf) : 0;
-      if (spec && rms > 0.015) {
+      if (rms > CHORD_RMS_MIN) {
         sawSignal = true;
         if (!inChordSound) {
           inChordSound = true;
           strumStartAt = now;
-          hasChroma = false;
+          hasScores = false;
         }
         if (now - strumStartAt >= CHORD_SETTLE_MS) {
-          // analyzeChordSpectrum works out each bin's frequency as
-          // k * sampleRate / fftSize and names it in A440. Passing
-          // sampleRate * 440 / a4 scales every bin's frequency by 440 / a4,
-          // so a chord played at a different concert pitch still lands on the
-          // right pitch classes. The engine and its own sample rate are
-          // untouched.
-          const { chroma, bass, singleNoteRatio } = analyzeChordSpectrum(
-            spec,
-            (engine.sampleRate * A4_DEFAULT) / a4,
-            engine.fftSize,
-          );
-          const changed = hasChroma && chromaSimilarity(chroma, chromaSmoothed) < CHORD_CHANGE_SIM;
-          if (!hasChroma || changed) {
-            // Fresh strum or sharp chord change: replace the smoothed chroma
-            // instead of blending old and new into a phantom third chord.
-            for (let i = 0; i < 12; i++) {
-              chromaSmoothed[i] = chroma[i];
-              bassSmoothed[i] = bass[i];
+          const scoresNow = listen()?.scores;
+          if (scoresNow) {
+            const keep = hasScores ? Math.exp(-dt / CHORD_SMOOTH_TAU_MS) : 0;
+            for (let i = 0; i < scores.length; i++) {
+              scores[i] = scores[i] * keep + scoresNow[i] * (1 - keep);
             }
-            singleNoteSmoothed = singleNoteRatio;
-            hasChroma = true;
-            if (changed && shownLabel !== null) {
-              // Drop the old name promptly and let the new strum settle.
-              shownLabel = null;
-              strumFullRoot = null;
-              strumStartAt = now;
-              hasChroma = false;
-              emitChordIfChanged(null);
-            } else if (changed) {
-              strumFullRoot = null;
-            }
-          } else {
-            const decay = dt > 0 ? Math.exp(-dt / CHROMA_SMOOTH_TAU_MS) : 0;
-            for (let i = 0; i < 12; i++) {
-              chromaSmoothed[i] = chromaSmoothed[i] * decay + chroma[i] * (1 - decay);
-              bassSmoothed[i] = bassSmoothed[i] * decay + bass[i] * (1 - decay);
-            }
-            singleNoteSmoothed = singleNoteSmoothed * decay + singleNoteRatio * (1 - decay);
+            hasScores = true;
           }
 
-          if (hasChroma) {
-            const guess = bestChord(chromaSmoothed, {
-              bass: bassSmoothed,
-              singleNoteRatio: singleNoteSmoothed,
-            });
+          if (hasScores) {
+            const guess = readChord(scores);
             const keepThreshold = CHORD_CONFIDENCE_THRESHOLD - CHORD_HYSTERESIS;
             if (guess === null || !isThirdless(guess.label)) thirdlessSince = null;
             else if (thirdlessSince === null) thirdlessSince = now;
             if (guess && thirdlessSince !== null && now - thirdlessSince < THIRDLESS_WAIT_MS) {
               guess.confidence = 0;
+            }
+            if (guess) {
+              if (guess.bass !== bassHeard || bassSince === 0) {
+                bassHeard = guess.bass;
+                bassSince = now;
+              }
+              if (now - bassSince < BASS_STEADY_MS) {
+                guess.bass = guess.label === shownLabel ? shownBass : null;
+              }
+            }
+            if ((guess?.label ?? null) !== nextLabel) {
+              nextLabel = guess?.label ?? null;
+              nextSince = now;
             }
             const isDecayToPower =
               strumFullRoot !== null &&
@@ -417,15 +421,25 @@ export function createListenerCore(
               guess.confidence >= keepThreshold
             ) {
               // Keep the current chord up through small confidence dips.
-            } else if (guess !== null && guess.confidence >= CHORD_CONFIDENCE_THRESHOLD) {
+              doubtSince = null;
+              if (guess.confidence >= CHORD_CONFIDENCE_THRESHOLD) emitChordIfChanged(guess);
+            } else if (
+              guess !== null &&
+              guess.confidence >= CHORD_CONFIDENCE_THRESHOLD &&
+              (shownLabel === null || now - nextSince >= CHORD_CHANGE_MS)
+            ) {
               shownLabel = guess.label;
+              doubtSince = null;
               if (!isPowerLabel(guess.label)) {
                 strumFullRoot = chordRootPrefix(guess.label);
               }
               emitChordIfChanged(guess);
+            } else if (shownLabel !== null && now - (doubtSince ??= now) < CHORD_DOUBT_MS) {
+              // Wait and see.
             } else {
               shownLabel = null;
-              emitChordIfChanged(guess);
+              doubtSince = null;
+              emitChordIfChanged(guess ?? NOT_A_CHORD);
             }
           }
         }
@@ -437,11 +451,6 @@ export function createListenerCore(
         } else if (silenceMs > CHORD_DECAY_MS) {
           inChordSound = false;
           strumFullRoot = null;
-          const silenceDecay = dt > 0 ? Math.exp(-dt / CHORD_DECAY_TAU_MS) : 1;
-          for (let i = 0; i < 12; i++) {
-            chromaSmoothed[i] *= silenceDecay;
-            bassSmoothed[i] *= silenceDecay;
-          }
         }
       }
     }
@@ -464,7 +473,5 @@ export function createListenerCore(
     if (resetPitch) smoothedPitch = -1;
   };
   const getHold = () => ({ ...hold });
-  const getChroma = () => [...chromaSmoothed];
-
-  return { pitchStore, syncMode, step, resetAll, resume, getHold, getChroma };
+  return { pitchStore, syncMode, step, resetAll, resume, getHold };
 }

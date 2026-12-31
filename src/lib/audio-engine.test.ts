@@ -1,6 +1,5 @@
 import { test, expect, describe } from "bun:test";
-import { CHORD_CONFIDENCE_THRESHOLD } from "../components/chord-card";
-import { autoCorrelate, bestChord, freqToNote, noteToFreq, CLARITY_MIN } from "./audio-engine";
+import { autoCorrelate, freqToNote, noteToFreq, CLARITY_MIN } from "./audio-engine";
 
 const SR = 44100;
 
@@ -93,118 +92,6 @@ test("a string that has just gone quiet reads as nothing at once", () => {
   const buf = new Float32Array(8192);
   buf.set(pluck(110, 0.4, 0.04, 4096), 0);
   expect(autoCorrelate(buf, SR).freq).toBe(-1);
-});
-
-function chromaOf(entries: [number, number][]): number[] {
-  const c = new Array<number>(12).fill(0);
-  for (const [pc, val] of entries) c[((pc % 12) + 12) % 12] = val;
-  return c;
-}
-
-describe("bestChord", () => {
-  test("names major, minor and dominant seventh chords with confidence", () => {
-    // C major: C, E, G
-    const cMaj = bestChord(
-      chromaOf([
-        [0, 1],
-        [4, 0.7],
-        [7, 0.8],
-      ]),
-    );
-    expect(cMaj?.label).toBe("C");
-    expect(cMaj?.confidence).toBeGreaterThanOrEqual(CHORD_CONFIDENCE_THRESHOLD);
-
-    // A minor: A, C, E
-    const aMin = bestChord(
-      chromaOf([
-        [9, 1],
-        [0, 0.7],
-        [4, 0.8],
-      ]),
-    );
-    expect(aMin?.label).toBe("Amin");
-    expect(aMin?.confidence).toBeGreaterThanOrEqual(CHORD_CONFIDENCE_THRESHOLD);
-
-    // Open guitar C7 often omits its fifth: C, E, Bb
-    const c7 = bestChord(
-      chromaOf([
-        [0, 1],
-        [4, 0.8],
-        [10, 0.75],
-      ]),
-    );
-    expect(c7?.label).toBe("C7");
-    expect(c7?.confidence).toBeGreaterThanOrEqual(CHORD_CONFIDENCE_THRESHOLD);
-  });
-
-  test("names a power chord only without a third, and never a single note", () => {
-    const power = bestChord(
-      chromaOf([
-        [0, 1],
-        [7, 0.9],
-      ]),
-    );
-    expect(power?.label).toBe("C5");
-    expect(power?.confidence).toBeGreaterThanOrEqual(CHORD_CONFIDENCE_THRESHOLD);
-
-    // A quiet third is still a third, so this is neither C5 nor surely C.
-    const quietThird = bestChord(
-      chromaOf([
-        [0, 1],
-        [7, 0.85],
-        [4, 0.1],
-      ]),
-    );
-    expect(quietThird === null || quietThird.confidence < CHORD_CONFIDENCE_THRESHOLD).toBe(true);
-
-    const single = bestChord(chromaOf([[0, 1]]));
-    expect(single === null || single.confidence < CHORD_CONFIDENCE_THRESHOLD).toBe(true);
-  });
-
-  test("names maj7, and m7 only when the bass tells it from its twin", () => {
-    const cmaj7 = bestChord(
-      chromaOf([
-        [0, 1],
-        [4, 0.7],
-        [7, 0.7],
-        [11, 0.65],
-      ]),
-    );
-    expect(cmaj7?.label).toBe("Cmaj7");
-    expect(cmaj7?.confidence).toBeGreaterThanOrEqual(CHORD_CONFIDENCE_THRESHOLD);
-
-    // Am7 and C6 are the same four notes.
-    const notes = chromaOf([
-      [9, 1],
-      [0, 0.7],
-      [4, 0.8],
-      [7, 0.75],
-    ]);
-    const noBass = bestChord(notes);
-    expect(noBass === null || noBass.confidence < CHORD_CONFIDENCE_THRESHOLD).toBe(true);
-
-    const am7 = bestChord(notes, { bass: chromaOf([[9, 1]]), singleNoteRatio: 0 });
-    expect(am7?.label).toBe("Am7");
-    expect(am7?.confidence).toBeGreaterThanOrEqual(CHORD_CONFIDENCE_THRESHOLD);
-
-    const c6 = bestChord(notes, { bass: chromaOf([[0, 1]]), singleNoteRatio: 0 });
-    expect(c6?.label).toBe("C6");
-  });
-
-  test("clears symmetric Blackman side lobe bleed around a strong low root", () => {
-    // Low G2 leaks symmetrically into F# and G# by roughly half its peak.
-    const gWithBleed = bestChord(
-      chromaOf([
-        [7, 1],
-        [6, 0.45],
-        [8, 0.45],
-        [11, 0.6],
-        [2, 0.75],
-      ]),
-    );
-    expect(gWithBleed?.label).toBe("G");
-    expect(gWithBleed?.confidence).toBeGreaterThanOrEqual(CHORD_CONFIDENCE_THRESHOLD);
-  });
 });
 
 describe("the whole piano range", () => {

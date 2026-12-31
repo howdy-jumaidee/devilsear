@@ -9,14 +9,17 @@ type BigNoteProps = {
   size?: "note" | "chord";
 };
 
-// From 760px the name shares the row with the card, so on a tablet it also
-// scales with the space that is left (container width minus 450px).
+// From 760px the name shares the row with the card. 528px is the card, the gap
+// and the page margins. The factor is one over the widest name of that length,
+// measured in Geist, so no name reaches in over the card.
 function chordSize(name: string | null): string {
   const length = name?.length ?? 0;
-  if (length <= 2) return "text-[124px] @min-[760px]:text-[min(330px,calc((100cqw-450px)*0.85))]";
-  if (length <= 3) return "text-[124px] @min-[760px]:text-[min(330px,calc((100cqw-450px)*0.55))]";
-  if (length <= 5) return "text-[96px] @min-[760px]:text-[min(230px,calc((100cqw-450px)*0.37))]";
-  return "text-[80px] @min-[760px]:text-[min(190px,calc((100cqw-450px)*0.34))]";
+  if (length <= 1) return "text-[124px] @min-[760px]:text-[min(330px,calc((100cqw-528px)*1.1))]";
+  if (length <= 2) return "text-[124px] @min-[760px]:text-[min(330px,calc((100cqw-528px)*0.67))]";
+  if (length <= 3) return "text-[124px] @min-[760px]:text-[min(330px,calc((100cqw-528px)*0.49))]";
+  if (length <= 5) return "text-[96px] @min-[760px]:text-[min(230px,calc((100cqw-528px)*0.33))]";
+  if (length <= 7) return "text-[80px] @min-[760px]:text-[min(190px,calc((100cqw-528px)*0.26))]";
+  return "text-[54px] @min-[760px]:text-[min(150px,calc((100cqw-528px)*0.18))]";
 }
 
 /**

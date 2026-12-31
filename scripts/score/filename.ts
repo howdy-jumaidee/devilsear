@@ -21,6 +21,8 @@ const CHORD_TYPE_DEFS: readonly [ChordType, string, readonly string[]][] = [
   ["aug", "aug", ["aug"]],
   ["add9", "add9", ["add9"]],
   ["9", "9", ["9"]],
+  ["m9", "m9", ["m9"]],
+  ["maj9", "maj9", ["maj9"]],
   ["m7b5", "m7b5", ["m7b5"]],
   ["dim7", "dim7", ["dim7"]],
   ["mMaj7", "mMaj7", ["mMaj7"]],

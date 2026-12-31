@@ -35,7 +35,16 @@ export type ChordType =
   | "minor7"
   | "diminished"
   | "augmented"
-  | "add9";
+  | "add9"
+  | "minor6"
+  | "ninth"
+  | "minor9"
+  | "major9"
+  | "half-diminished"
+  | "diminished7"
+  | "minor-major7"
+  | "eleventh"
+  | "thirteenth";
 
 export type ChordWords = {
   /** Root display name, e.g. "C♯". */
@@ -225,15 +234,122 @@ const CHORD_SPECS: Record<string, ChordSpec> = {
       [2, "Ninth"],
     ],
   },
+  m6: {
+    type: "minor6",
+    shortSuffix: "m6",
+    spokenSuffix: "minor sixth",
+    tones: [
+      [0, "Root"],
+      [3, "Minor third"],
+      [7, "Fifth"],
+      [9, "Sixth"],
+    ],
+  },
+  "9": {
+    type: "ninth",
+    shortSuffix: "9",
+    spokenSuffix: "ninth",
+    tones: [
+      [0, "Root"],
+      [4, "Major third"],
+      [7, "Fifth"],
+      [10, "Minor seventh"],
+      [2, "Ninth"],
+    ],
+  },
+  m9: {
+    type: "minor9",
+    shortSuffix: "m9",
+    spokenSuffix: "minor ninth",
+    tones: [
+      [0, "Root"],
+      [3, "Minor third"],
+      [7, "Fifth"],
+      [10, "Minor seventh"],
+      [2, "Ninth"],
+    ],
+  },
+  maj9: {
+    type: "major9",
+    shortSuffix: "maj9",
+    spokenSuffix: "major ninth",
+    tones: [
+      [0, "Root"],
+      [4, "Major third"],
+      [7, "Fifth"],
+      [11, "Major seventh"],
+      [2, "Ninth"],
+    ],
+  },
+  m7b5: {
+    type: "half-diminished",
+    shortSuffix: "m7♭5",
+    spokenSuffix: "minor seventh flat five",
+    tones: [
+      [0, "Root"],
+      [3, "Minor third"],
+      [6, "Diminished fifth"],
+      [10, "Minor seventh"],
+    ],
+  },
+  dim7: {
+    type: "diminished7",
+    shortSuffix: "dim7",
+    spokenSuffix: "diminished seventh",
+    tones: [
+      [0, "Root"],
+      [3, "Minor third"],
+      [6, "Diminished fifth"],
+      [9, "Diminished seventh"],
+    ],
+  },
+  mMaj7: {
+    type: "minor-major7",
+    shortSuffix: "m(maj7)",
+    spokenSuffix: "minor major seventh",
+    tones: [
+      [0, "Root"],
+      [3, "Minor third"],
+      [7, "Fifth"],
+      [11, "Major seventh"],
+    ],
+  },
+  "11": {
+    type: "eleventh",
+    shortSuffix: "11",
+    spokenSuffix: "eleventh",
+    tones: [
+      [0, "Root"],
+      [7, "Fifth"],
+      [10, "Minor seventh"],
+      [2, "Ninth"],
+      [5, "Eleventh"],
+    ],
+  },
+  "13": {
+    type: "thirteenth",
+    shortSuffix: "13",
+    spokenSuffix: "thirteenth",
+    tones: [
+      [0, "Root"],
+      [4, "Major third"],
+      [7, "Fifth"],
+      [10, "Minor seventh"],
+      [2, "Ninth"],
+      [9, "Thirteenth"],
+    ],
+  },
 };
 
 /**
  * Parse an engine chord label: a root from NOTE_NAMES followed by nothing
- * (major) or one of the engine suffixes (min, 7, 5, sus2, sus4, 6, maj7, m7,
- * dim, aug, add9). Returns null for anything else.
+ * (major) or one of the suffixes in CHORD_SPECS. Returns null for anything else.
  */
 export function parseChord(label: string): ChordWords | null {
-  const match = /^([A-G]#?)(min|maj7|m7|sus2|sus4|add9|dim|aug|7|5|6)?$/.exec(label);
+  const match =
+    /^([A-G]#?)(min|maj7|maj9|mMaj7|m7b5|m7|m6|m9|sus2|sus4|add9|dim7|dim|aug|11|13|9|7|5|6)?$/.exec(
+      label,
+    );
   if (!match) return null;
   const rootName = match[1];
   const rootPc = NOTE_NAMES.indexOf(rootName);
@@ -257,5 +373,33 @@ export function parseChord(label: string): ChordWords | null {
     short,
     spoken: `${root.spoken} ${spec.spokenSuffix}`,
     tones,
+  };
+}
+
+export type ChordOnScreen = ChordWords & {
+  /** The bass note after the slash, e.g. "G" in C/G. Null when the root is lowest. */
+  bass: string | null;
+  /** Other names for exactly the same notes, e.g. ["Am7"] for C6. */
+  also: string[];
+};
+
+/**
+ * Everything the screen says about a chord the engine heard: C/G when another
+ * note than the root is lowest, and the other names for the same notes.
+ */
+export function chordOnScreen(chord: {
+  label: string;
+  bass: string | null;
+  also: string[];
+}): ChordOnScreen | null {
+  const parsed = parseChord(chord.label);
+  if (!parsed) return null;
+  const bass = chord.bass ? noteWords(chord.bass) : null;
+  return {
+    ...parsed,
+    short: bass ? `${parsed.short}/${bass.display}` : parsed.short,
+    spoken: bass ? `${parsed.spoken} over ${bass.spoken}` : parsed.spoken,
+    bass: bass ? bass.display : null,
+    also: chord.also.flatMap((label) => parseChord(label)?.short ?? []),
   };
 }

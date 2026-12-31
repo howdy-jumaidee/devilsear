@@ -22,10 +22,13 @@ export function scoreReplay(parsed: ParsedRecording, replay: ReplayResult): File
   const durationMs = replay.durationMs;
   const expectedKey = parsed.key;
 
-  const msByKey = new Map<string, { ms: number; label: string }>();
+  const msByKey = new Map<string, { ms: number; shown: ShownAnswer }>();
   let totalShownMs = 0;
   let wrongMs = 0;
   let firstRightAtMs: number | null = null;
+  // Names with the same notes count as right when both are on screen (PRD).
+  const isRight = (a: ShownAnswer) =>
+    expectedKey !== null && (a.key === expectedKey || (a.also ?? []).includes(expectedKey));
 
   let active: ShownAnswer | null = null;
   let cursorMs = 0;
@@ -38,11 +41,12 @@ export function scoreReplay(parsed: ParsedRecording, replay: ReplayResult): File
     const span = end - start;
     totalShownMs += span;
     const prev = msByKey.get(active.key);
-    if (prev) prev.ms += span;
-    else msByKey.set(active.key, { ms: span, label: active.label });
+    if (prev) {
+      prev.ms += span;
+      prev.shown = active;
+    } else msByKey.set(active.key, { ms: span, shown: active });
 
-    const isRight = expectedKey !== null && active.key === expectedKey;
-    if (isRight) {
+    if (isRight(active)) {
       if (firstRightAtMs === null) firstRightAtMs = start;
     } else {
       wrongMs += span;
@@ -56,20 +60,13 @@ export function scoreReplay(parsed: ParsedRecording, replay: ReplayResult): File
   }
   commitInterval(durationMs);
 
-  let longestKey: string | null = null;
-  let longestLabel: string | null = null;
-  let longestMs = 0;
+  let longest: { ms: number; shown: ShownAnswer } | null = null;
+  let rightMs = 0;
   let longestWrongMs = 0;
-
-  for (const [key, entry] of msByKey) {
-    if (entry.ms > longestMs) {
-      longestMs = entry.ms;
-      longestKey = key;
-      longestLabel = entry.label;
-    }
-    if (expectedKey === null || key !== expectedKey) {
-      if (entry.ms > longestWrongMs) longestWrongMs = entry.ms;
-    }
+  for (const entry of msByKey.values()) {
+    if (!longest || entry.ms > longest.ms) longest = entry;
+    if (isRight(entry.shown)) rightMs = Math.max(rightMs, entry.ms);
+    else longestWrongMs = Math.max(longestWrongMs, entry.ms);
   }
 
   let verdict: Verdict;
@@ -78,9 +75,8 @@ export function scoreReplay(parsed: ParsedRecording, replay: ReplayResult): File
   } else if (totalShownMs < MIN_SHOWN_MS) {
     verdict = "unsure";
   } else {
-    const rightMs = expectedKey ? (msByKey.get(expectedKey)?.ms ?? 0) : 0;
     // On an exact tie between the right answer and a wrong one, count it as wrong.
-    verdict = longestKey === expectedKey && rightMs > longestWrongMs ? "right" : "wrong";
+    verdict = rightMs > longestWrongMs ? "right" : "wrong";
   }
 
   const firstRightMs =
@@ -99,7 +95,9 @@ export function scoreReplay(parsed: ParsedRecording, replay: ReplayResult): File
     instrument: parsed.instrument,
     device: parsed.device,
     take: parsed.take,
-    shown: longestLabel,
+    shown: longest?.shown.label ?? null,
+    mainName: longest !== null && longest.shown.key === expectedKey,
+    shownBass: longest?.shown.bass ?? null,
     verdict,
     onsetMs: replay.onsetMs,
     firstRightMs,

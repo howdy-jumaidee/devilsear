@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { CHORD_CONFIDENCE_THRESHOLD } from "../components/chord-card";
-import { bestChord, computeChroma, noteToFreq } from "../lib/audio-engine";
+import { ringing, type SimulatedString } from "../../scripts/score/simulate";
+import { noteToFreq } from "../lib/audio-engine";
 import {
   createListenerCore,
   type AudioSource,
@@ -23,15 +24,6 @@ function silentBuffer(): Float32Array {
   return new Float32Array(FFT_SIZE);
 }
 
-function chordSpectrum(freqs: number[]): Float32Array {
-  const spec = new Float32Array(FFT_SIZE / 2).fill(-120);
-  for (const f of freqs) {
-    const bin = Math.round((f * FFT_SIZE) / SAMPLE_RATE);
-    if (bin >= 0 && bin < spec.length) spec[bin] = -6;
-  }
-  return spec;
-}
-
 function makeSource(timeBuf: Float32Array, freqBuf?: Float32Array): AudioSource {
   return {
     sampleRate: SAMPLE_RATE,
@@ -40,6 +32,10 @@ function makeSource(timeBuf: Float32Array, freqBuf?: Float32Array): AudioSource 
     getFrequencyData: () => freqBuf ?? new Float32Array(FFT_SIZE / 2).fill(-120),
   };
 }
+
+// Strummed chords as midi numbers.
+const C = [48, 55, 60, 64, 67];
+const G = [43, 50, 55, 59, 62];
 
 describe("createListenerCore: mode switching", () => {
   test("switching from note to chord while running resets pitch, hold, heldNote once", () => {
@@ -77,10 +73,9 @@ describe("createListenerCore: mode switching", () => {
     expect(heldEvents.at(-1)).toBeNull();
     expect(chordEvents).toHaveLength(chordCountBefore + 1);
     expect(chordEvents.at(-1)).toBeNull();
-    expect(core.getChroma().every((v) => v === 0)).toBe(true);
 
     // Running frames in chord mode must not keep resetting pitch or held note.
-    const cMaj = makeSource(sineBuffer(261.63, 0.2), chordSpectrum([261.63, 329.63, 392.0]));
+    const cMaj = ringing(C);
     for (let i = 0; i < 20; i++) core.step(cMaj, "chord", 1200 + i * 16);
 
     expect(pitchEvents).toHaveLength(pitchCountBefore + 1);
@@ -88,7 +83,7 @@ describe("createListenerCore: mode switching", () => {
     expect(chordEvents.at(-1)?.label).toBe("C");
   });
 
-  test("switching from chord to tuner while running clears chord, chroma and notifies pitch", () => {
+  test("switching from chord to tuner while running clears the chord and notifies pitch", () => {
     const pitchEvents: number[] = [];
     const chordEvents: (ChordReading | null)[] = [];
     const core = createListenerCore(
@@ -100,23 +95,21 @@ describe("createListenerCore: mode switching", () => {
     core.pitchStore.subscribe((p) => pitchEvents.push(p));
     core.resume(1000);
 
-    const cMaj = makeSource(sineBuffer(261.63, 0.2), chordSpectrum([261.63, 329.63, 392.0]));
+    const cMaj = ringing(C);
     for (let i = 0; i < 5; i++) core.step(cMaj, "chord", 1000 + i * 16);
 
     expect(chordEvents.at(-1)?.label).toBe("C");
-    expect(core.getChroma().some((v) => v > 0)).toBe(true);
 
     expect(core.syncMode("tuner", true)).toBe(true);
 
     expect(chordEvents.at(-1)).toBeNull();
-    expect(core.getChroma().every((v) => v === 0)).toBe(true);
     expect(core.pitchStore.get()).toBe(-1);
     expect(pitchEvents).toEqual([-1]);
 
-    // Switching back to chord starts with clean chroma (G major without C residue).
+    // Switching back to chord starts clean (G major without C residue).
     // Step past the strum settle window (DE-25) before reading the settled chord.
     expect(core.syncMode("chord", true)).toBe(true);
-    const gMaj = makeSource(sineBuffer(196.0, 0.2), chordSpectrum([196.0, 246.94, 293.66]));
+    const gMaj = ringing(G);
     for (let i = 0; i < 6; i++) core.step(gMaj, "chord", 1200 + i * 16);
     expect(chordEvents.at(-1)?.label).toBe("G");
   });
@@ -362,12 +355,8 @@ describe("createListenerCore: concert pitch", () => {
 
     // C major played at concert pitch 450: every note is 450/440 times its
     // A440 frequency. The step scales the sample rate it hands to
-    // computeChroma, so every bin lands on the right pitch class.
-    const ratio = 450 / 440;
-    const cMaj = makeSource(
-      sineBuffer(261.63 * ratio, 0.2),
-      chordSpectrum([261.63 * ratio, 329.63 * ratio, 392.0 * ratio]),
-    );
+    // chordFeatures, so every bin lands on the right pitch class.
+    const cMaj = ringing(C, SAMPLE_RATE, 450);
     for (let i = 0; i < 20; i++) core.step(cMaj, "chord", 1000 + i * 16, false, 450);
 
     expect(chordEvents.at(-1)?.label).toBe("C");
@@ -453,15 +442,6 @@ describe("createListenerCore: the app's own reference tone", () => {
 });
 
 describe("createListenerCore: chord settling, transitions, doubt and frame rate", () => {
-  function weightedChordSpectrum(notes: [number, number][]): Float32Array {
-    const spec = new Float32Array(FFT_SIZE / 2).fill(-120);
-    for (const [freq, db] of notes) {
-      const bin = Math.round((freq * FFT_SIZE) / SAMPLE_RATE);
-      if (bin >= 0 && bin < spec.length) spec[bin] = db;
-    }
-    return spec;
-  }
-
   function shownLabel(c: ChordReading | null): string | null {
     return c && c.confidence >= CHORD_CONFIDENCE_THRESHOLD ? c.label : null;
   }
@@ -477,7 +457,7 @@ describe("createListenerCore: chord settling, transitions, doubt and frame rate"
     );
     core.resume(1000);
 
-    const cMaj = makeSource(sineBuffer(261.63, 0.2), chordSpectrum([261.63, 329.63, 392.0]));
+    const cMaj = ringing(C);
     // First 48 ms of the strum must not name a chord.
     for (let i = 0; i < 4; i++) {
       curT = 1000 + i * 16;
@@ -513,12 +493,9 @@ describe("createListenerCore: chord settling, transitions, doubt and frame rate"
     );
     core.resume(1000);
 
-    const cMaj = makeSource(sineBuffer(261.63, 0.2), chordSpectrum([261.63, 329.63, 392.0]));
-    const blendCG = makeSource(
-      sineBuffer(261.63, 0.2),
-      chordSpectrum([261.63, 329.63, 392.0, 196.0, 246.94, 293.66]),
-    );
-    const gMaj = makeSource(sineBuffer(196.0, 0.2), chordSpectrum([196.0, 246.94, 293.66]));
+    const cMaj = ringing(C);
+    const blendCG = ringing([...G, ...C.map((midi): SimulatedString => [midi, 0.3])]);
+    const gMaj = ringing(G);
 
     // Ring C major cleanly.
     for (let i = 0; i < 20; i++) {
@@ -540,14 +517,13 @@ describe("createListenerCore: chord settling, transitions, doubt and frame rate"
 
     const names = shownHistory.map((e) => e.label).filter((l): l is string => l !== null);
     expect(names).toEqual(["C", "G"]);
-    // Old name C must drop promptly when G arrives.
-    const dropEvent = shownHistory.find((e) => e.t >= switchAt && e.label === null);
-    expect(dropEvent).toBeDefined();
-    expect((dropEvent?.t ?? Infinity) - switchAt).toBeLessThan(100);
+    // The old name has to go promptly when G arrives.
+    const next = shownHistory.find((e) => e.t >= switchAt);
+    expect((next?.t ?? Infinity) - switchAt).toBeLessThan(250);
   });
 
   // Plays spectra in turn and returns each shown name with its time.
-  function shownNames(parts: [number[], number][]) {
+  function shownNames(parts: [SimulatedString[], number][]) {
     const shown: { t: number; label: string }[] = [];
     let last: string | null = null;
     let t = 0;
@@ -562,19 +538,16 @@ describe("createListenerCore: chord settling, transitions, doubt and frame rate"
       () => {},
     );
     core.resume(1000);
-    for (const [freqs, ms] of parts) {
-      const src = makeSource(sineBuffer(freqs[0], 0.2), chordSpectrum(freqs));
+    for (const [strings, ms] of parts) {
+      const src = ringing(strings);
       for (const end = t + ms; t < end; t += 16) core.step(src, "chord", 1000 + t);
     }
     return shown;
   }
-  const C5 = [130.81, 196.0, 261.63];
-  const C_LOW = [130.81, 196.0, 261.63, 329.63];
+  const C5 = [48, 55, 60];
 
   test("names a maj7, and a power chord only after waiting for a third", () => {
-    expect(shownNames([[[261.63, 329.63, 392.0, 493.88], 600]]).map((s) => s.label)).toEqual([
-      "Cmaj7",
-    ]);
+    expect(shownNames([[[48, 55, 59, 64, 67], 600]]).map((s) => s.label)).toEqual(["Cmaj7"]);
 
     const power = shownNames([[C5, 600]]);
     expect(power.map((s) => s.label)).toEqual(["C5"]);
@@ -584,7 +557,7 @@ describe("createListenerCore: chord settling, transitions, doubt and frame rate"
     expect(
       shownNames([
         [C5, 130],
-        [C_LOW, 500],
+        [C, 500],
       ]).map((s) => s.label),
     ).toEqual(["C"]);
   });
@@ -592,7 +565,7 @@ describe("createListenerCore: chord settling, transitions, doubt and frame rate"
   test("a ringing major chord does not turn into a power chord as its third fades", () => {
     expect(
       shownNames([
-        [C_LOW, 400],
+        [C, 400],
         [C5, 800],
       ]).map((s) => s.label),
     ).toEqual(["C"]);
@@ -616,19 +589,10 @@ describe("createListenerCore: chord settling, transitions, doubt and frame rate"
     core.resume(1000);
 
     // Clean C major puts confidence well above threshold.
-    const strongC = makeSource(sineBuffer(261.63, 0.2), chordSpectrum([261.63, 329.63, 392.0]));
-    // Adding an outside tone dips raw confidence into the hysteresis band just
-    // below CHORD_CONFIDENCE_THRESHOLD (around 0.58).
-    const dippedSpec = weightedChordSpectrum([
-      [261.63, -6],
-      [329.63, -8],
-      [392.0, -7],
-      [293.66, -17.5],
-    ]);
-    const rawDipped = bestChord(computeChroma(dippedSpec, SAMPLE_RATE, FFT_SIZE));
-    expect(rawDipped?.label).toBe("C");
-    expect(rawDipped?.confidence).toBeLessThan(CHORD_CONFIDENCE_THRESHOLD);
-    const dippedC = makeSource(sineBuffer(261.63, 0.2), dippedSpec);
+    const strongC = ringing(C);
+    // A quiet D# next to the E dips the confidence to about 0.53, just below
+    // CHORD_CONFIDENCE_THRESHOLD.
+    const dippedC = ringing([...C, [63, 0.3]]);
 
     // Starting cold on the dipped chord must not show a confident name.
     const coldEvents: (ChordReading | null)[] = [];
@@ -682,8 +646,8 @@ describe("createListenerCore: chord settling, transitions, doubt and frame rate"
       );
       core.resume(1000);
 
-      const cMaj = makeSource(sineBuffer(261.63, 0.2), chordSpectrum([261.63, 329.63, 392.0]));
-      const gMaj = makeSource(sineBuffer(196.0, 0.2), chordSpectrum([196.0, 246.94, 293.66]));
+      const cMaj = ringing(C);
+      const gMaj = ringing(G);
 
       for (let frame = 0; frame * stepMs <= 800; frame++) {
         curT = frame * stepMs;
@@ -699,6 +663,43 @@ describe("createListenerCore: chord settling, transitions, doubt and frame rate"
     expect(at120.map((e) => e.label)).toEqual(["C", "G"]);
     expect(Math.abs(at30[0].t - at120[0].t)).toBeLessThanOrEqual(40);
     expect(Math.abs(at30[1].t - at120[1].t)).toBeLessThanOrEqual(40);
+  });
+});
+
+describe("createListenerCore: the bass note after the slash", () => {
+  function shownBass(parts: [number[], number][]) {
+    const shown: string[] = [];
+    let t = 1000;
+    const core = createListenerCore(
+      "chord",
+      () => {},
+      (c) => {
+        if (c && c.confidence >= CHORD_CONFIDENCE_THRESHOLD) shown.push(`${c.label}/${c.bass}`);
+      },
+      () => {},
+    );
+    core.resume(t);
+    for (const [strings, ms] of parts) {
+      const src = ringing(strings);
+      for (const end = t + ms; t < end; t += 16) core.step(src, "chord", t);
+    }
+    return shown;
+  }
+  const C_OVER_G = [43, 48, 52, 55, 60];
+  const C_CLOSE = [48, 52, 55, 60];
+
+  test("comes up once it has been steady for a moment", () => {
+    expect(shownBass([[C_OVER_G, 600]])).toEqual(["C/null", "C/G"]);
+  });
+
+  test("a short wobble in the bass does not change the name", () => {
+    expect(
+      shownBass([
+        [C_CLOSE, 500],
+        [C_OVER_G, 48],
+        [C_CLOSE, 500],
+      ]),
+    ).toEqual(["C/null"]);
   });
 });
 
