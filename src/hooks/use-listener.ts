@@ -77,7 +77,7 @@ export function useListener(mode: Mode, a4: number = A4_DEFAULT) {
     if (paused) {
       const iv = setInterval(() => {
         const buf = keeper.engine()?.getTimeDomain();
-        if (buf && bufferRms(buf) > 0.012) {
+        if (buf && bufferRms(buf) > WAKE_RMS) {
           core.resume(performance.now(), true);
           setPaused(false);
         }
@@ -104,6 +104,8 @@ export function useListener(mode: Mode, a4: number = A4_DEFAULT) {
   return { running, wanted, paused, error, pitchStore, heldNote, chord, start, stop };
 }
 
+// Low enough that soft playing wakes the app, above a quiet room.
+export const WAKE_RMS = 0.006;
 const IDLE_PAUSE_MS = 20_000;
 const NOTE_RELEASE_MS = 2_000;
 const CHORD_DECAY_MS = 130;
@@ -145,6 +147,10 @@ function isThirdless(label: string): boolean {
   return isPowerLabel(label) || label.includes("sus");
 }
 
+function semitonesApart(a: number, b: number): number {
+  return Math.abs(12 * Math.log2(a / b));
+}
+
 function bufferRms(buf: Float32Array): number {
   let sum = 0;
   for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
@@ -173,6 +179,7 @@ export function createListenerCore(
   let prevMode: Mode = initialMode;
   let lastSignalAt = 0;
   let smoothedPitch = -1;
+  let jumpTo = -1;
   const listeners = new Set<(pitch: number) => void>();
   let hold = { ...EMPTY_HOLD };
   let lastHeld: HeldNote | null = null;
@@ -191,7 +198,22 @@ export function createListenerCore(
 
   const emitPitch = (value: number) => {
     smoothedPitch = value;
+    if (value <= 0) jumpTo = -1;
     for (const fn of listeners) fn(value);
+  };
+
+  // Small moves are smoothed. A jump to another note is not: smoothing it would
+  // glide through, and name, every semitone on the way (DE-28). Two readings in
+  // a row have to agree on the new note, so one stray frame changes nothing.
+  const followPitch = (f: number, smoothing: number): number => {
+    if (smoothedPitch <= 0) return f;
+    if (semitonesApart(f, smoothedPitch) <= HOLD_TOLERANCE_SEMITONES) {
+      jumpTo = -1;
+      return smoothedPitch * smoothing + f * (1 - smoothing);
+    }
+    const agreed = jumpTo > 0 && semitonesApart(f, jumpTo) <= HOLD_TOLERANCE_SEMITONES;
+    jumpTo = agreed ? -1 : f;
+    return agreed ? f : smoothedPitch;
   };
 
   const pitchStore: PitchStore = {
@@ -279,8 +301,7 @@ export function createListenerCore(
         const { freq: f, clarity } = autoCorrelate(buf, engine.sampleRate);
         if (f > 0 && clarity >= CLARITY_MIN) {
           sawSignal = true;
-          const smoothing = mode === "note" ? 0.85 : 0.5;
-          const next = smoothedPitch > 0 ? smoothedPitch * smoothing + f * (1 - smoothing) : f;
+          const next = followPitch(f, mode === "note" ? 0.85 : 0.5);
           emitPitch(next);
 
           if (mode === "note") {
@@ -292,7 +313,7 @@ export function createListenerCore(
             const withinTolerance =
               hold.startTs > 0 &&
               hold.freq > 0 &&
-              Math.abs(12 * Math.log2(next / hold.freq)) <= HOLD_TOLERANCE_SEMITONES;
+              semitonesApart(next, hold.freq) <= HOLD_TOLERANCE_SEMITONES;
             if (withinTolerance) {
               hold.freq = hold.freq * 0.9 + next * 0.1;
               // The name follows the held frequency. A hold that starts mid

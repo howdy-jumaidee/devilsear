@@ -1,6 +1,6 @@
 import { test, expect, describe } from "bun:test";
 import { CHORD_CONFIDENCE_THRESHOLD } from "../components/chord-card";
-import { autoCorrelate, bestChord, freqToNote, CLARITY_MIN } from "./audio-engine";
+import { autoCorrelate, bestChord, freqToNote, noteToFreq, CLARITY_MIN } from "./audio-engine";
 
 const SR = 44100;
 
@@ -204,5 +204,33 @@ describe("bestChord", () => {
     );
     expect(gWithBleed?.label).toBe("G");
     expect(gWithBleed?.confidence).toBeGreaterThanOrEqual(CHORD_CONFIDENCE_THRESHOLD);
+  });
+});
+
+describe("the whole piano range", () => {
+  // A decaying tone with overtones, at the level of an instrument a metre away.
+  const tone = (freq: number, sampleRate: number) => {
+    const buf = new Float32Array(8192);
+    for (let i = 0; i < buf.length; i++) {
+      for (let h = 1; h <= 5 && h * freq < sampleRate / 2; h++) {
+        buf[i] += (0.05 / h) * Math.sin((2 * Math.PI * h * freq * i) / sampleRate);
+      }
+    }
+    return buf;
+  };
+
+  test("names every key from A0 to C8 within 3 cents", () => {
+    for (const sampleRate of [44100, 48000]) {
+      for (let midi = 21; midi <= 108; midi++) {
+        const { freq, clarity } = autoCorrelate(tone(noteToFreq(midi), sampleRate), sampleRate);
+        expect(clarity).toBeGreaterThanOrEqual(CLARITY_MIN);
+        expect(Math.abs(1200 * Math.log2(freq / noteToFreq(midi)))).toBeLessThan(3);
+      }
+    }
+  });
+
+  test("quiet mains hum is not a note", () => {
+    const hum = tone(50, 48000).map((v) => v * 0.08);
+    expect(autoCorrelate(hum, 48000).freq).toBe(-1);
   });
 });

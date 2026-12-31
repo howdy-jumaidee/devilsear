@@ -1,6 +1,7 @@
 import { CHORD_CONFIDENCE_THRESHOLD } from "../../src/components/chord-card";
 import {
   createListenerCore,
+  WAKE_RMS,
   type AudioSource,
   type ChordReading,
   type HeldNote,
@@ -19,7 +20,6 @@ const ONSET_BLOCK_MS = 10;
 const ONSET_RMS_THRESHOLD = 0.01;
 const ONSET_CONSECUTIVE_BLOCKS = 4;
 const WAKE_POLL_MS = 250;
-const WAKE_RMS_THRESHOLD = 0.012;
 
 export function getEngineFftSize(): number {
   return new AudioEngine().fftSize;
@@ -187,7 +187,7 @@ export function replaySamples(
       if (t >= nextWakeCheckMs) {
         nextWakeCheckMs = t + WAKE_POLL_MS;
         const buf = source.getTimeDomain();
-        if (buf && blockRms(buf, 0, buf.length) > WAKE_RMS_THRESHOLD) {
+        if (buf && blockRms(buf, 0, buf.length) > WAKE_RMS) {
           paused = false;
           core.resume(CLOCK_BASE_MS + t, true);
         }

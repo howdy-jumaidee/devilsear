@@ -701,3 +701,34 @@ describe("createListenerCore: chord settling, transitions, doubt and frame rate"
     expect(Math.abs(at30[1].t - at120[1].t)).toBeLessThanOrEqual(40);
   });
 });
+
+describe("createListenerCore: going from one note to the next (DE-28)", () => {
+  const namesFor = (freqs: number[]) => {
+    const names: number[] = [];
+    const core = createListenerCore(
+      "note",
+      (n) => n && names.at(-1) !== n.midi && names.push(n.midi),
+      () => {},
+      () => {},
+    );
+    core.resume(1000);
+    freqs.forEach((f, i) => core.step(makeSource(sineBuffer(f)), "note", 1000 + i * 16.7));
+    return names;
+  };
+  const frames = (f: number, n: number) => new Array<number>(n).fill(f);
+
+  test("names only the two notes, not the semitones between them", () => {
+    expect(namesFor([...frames(noteToFreq(45), 30), ...frames(noteToFreq(57), 30)])).toEqual([
+      45, 57,
+    ]);
+    expect(namesFor([...frames(noteToFreq(64), 30), ...frames(noteToFreq(59), 30)])).toEqual([
+      64, 59,
+    ]);
+  });
+
+  test("one stray frame does not change the note", () => {
+    const freqs = frames(noteToFreq(45), 40);
+    freqs[20] = noteToFreq(57);
+    expect(namesFor(freqs)).toEqual([45]);
+  });
+});
