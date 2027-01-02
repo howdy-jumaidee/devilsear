@@ -104,4 +104,4 @@ Sound never leaves the device. On Vercel, the site counts visits with Vercel Ana
 4. A tool for Dee first, later for everyone learning theory by ear
 5. From the research round: reference tone (DE-60) and strobe view (DE-61) are in. Intonation check, strumming all strings and the engine tests (DE-62 to DE-65) wait for phase 3
 6. The screen stays awake while the mic is on (DE-67)
-7. More tunings and adjustable A4 (DE-31, DE-32). Phase 3 is open. An engine change that recordings from Dee have not confirmed waits in a draft pull request
+7. More tunings and adjustable A4 (DE-31, DE-32). Phase 3 is open. An engine change that recordings from Dee have not confirmed waits in a draft pull request. Dee let the whole phase 3 engine go live on 2 January 2027 before that

@@ -21,17 +21,17 @@ Dee said go on 23 December 2026.
 | ID | Task | Done when | Who | Size |
 |---|---|---|---|---|
 | DE-20 | Record test sounds, the list is in `recordings/README.md`. Round 1 is 30 files on the phone | Guitar: every string, low, middle and high on the neck, chords in several positions. Piano: low, middle and high notes, chords with inversions. On phone and laptop | Dee | M |
-| DE-22 | Read the newest half of the buffer. Built, draft pull request, waits for DE-20 | Delay down by about 90 ms, score not worse. Guitar notes: first right note 217 to 117 ms | Neon | S |
-| DE-23 | Chord detection that separates bass notes and ignores overtones. Built, draft pull request, waits for DE-20 | Chord score up on recordings. GuitarSet: 48.9 to 88.0% right | Opus | L |
-| DE-24 | Chords, group 1. Built, draft pull request, waits for DE-20. Power chords are the weak spot, 11 of 18 right | Power, sus2, sus4, 6, maj7, m7, dim, aug, add9. Major, minor and 7th do not get worse | Opus | M |
-| DE-24b | Chords, group 2. Built, draft pull request, waits for DE-20. Mostly tested on mixed chords | 9ths, 11ths, 13ths, m7b5, dim7, mMaj7. Group 1 does not get worse | Opus | L |
-| DE-24c | Bass note and twin names. Built, draft pull request, waits for DE-20. The bass shows on piano, seldom on guitar | Shows C/G, and shows both names when two chords share the same notes | Opus | M |
-| DE-24d | Full range, 26 to 4500 Hz. Built, draft pull request, waits for DE-20. A7 and C8 give no answer on the Iowa piano | Single notes right along the whole neck and on piano, A0 to C8 | Opus | M |
-| DE-25 | Wait for the strum to settle. Built, draft pull request, waits for DE-20 | No wrong chord flashes in the first moments | Opus | M |
-| DE-26 | Honest confidence. Built, draft pull request, waits for DE-20. The model says not sure less often than the rules did | Wrong answers are shown as unsure | Opus | M |
-| DE-27 | Tighter in tune window. Built, draft pull request, waits for DE-20 | 3 cents either way, steady on a held string. Green within 3, stays until 5 | Opus | S |
-| DE-28 | Wrong single notes. Built, draft pull request, waits for DE-20 | Every wrong note in the recordings explained and fixed. Guitar 98.9% right. Mains hum no longer shows as G1 or B1. What is left is two strings ringing at once, or too quiet | Opus | M |
-| DE-29 | Move detection off the main thread. Built, draft pull request, waits for DE-20, and a try on a phone | No dropped frames on a phone. On a Mac: 4.5 to 0.1 ms a frame | Opus | M |
+| DE-22 | Read the newest half of the buffer. Live since 2 January 2027, waits for DE-20 to confirm | Delay down by about 90 ms, score not worse. Guitar notes: first right note 217 to 117 ms | Neon | S |
+| DE-23 | Chord detection that separates bass notes and ignores overtones. Live since 2 January 2027, waits for DE-20 to confirm | Chord score up on recordings. GuitarSet: 48.9 to 88.0% right | Opus | L |
+| DE-24 | Chords, group 1. Live since 2 January 2027, waits for DE-20 to confirm. Power chords are the weak spot, 11 of 18 right | Power, sus2, sus4, 6, maj7, m7, dim, aug, add9. Major, minor and 7th do not get worse | Opus | M |
+| DE-24b | Chords, group 2. Live since 2 January 2027, waits for DE-20 to confirm. Mostly tested on mixed chords | 9ths, 11ths, 13ths, m7b5, dim7, mMaj7. Group 1 does not get worse | Opus | L |
+| DE-24c | Bass note and twin names. Live since 2 January 2027, waits for DE-20 to confirm. The bass shows on piano, seldom on guitar | Shows C/G, and shows both names when two chords share the same notes | Opus | M |
+| DE-24d | Full range, 26 to 4500 Hz. Live since 2 January 2027, waits for DE-20 to confirm. A7 and C8 give no answer on the Iowa piano | Single notes right along the whole neck and on piano, A0 to C8 | Opus | M |
+| DE-25 | Wait for the strum to settle. Live since 2 January 2027, waits for DE-20 to confirm | No wrong chord flashes in the first moments | Opus | M |
+| DE-26 | Honest confidence. Live since 2 January 2027, waits for DE-20 to confirm. The model says not sure less often than the rules did | Wrong answers are shown as unsure | Opus | M |
+| DE-27 | Tighter in tune window. Live since 2 January 2027, waits for DE-20 to confirm | 3 cents either way, steady on a held string. Green within 3, stays until 5 | Opus | S |
+| DE-28 | Wrong single notes. Live since 2 January 2027, waits for DE-20 to confirm | Every wrong note in the recordings explained and fixed. Guitar 98.9% right. Mains hum no longer shows as G1 or B1. What is left is two strings ringing at once, or too quiet | Opus | M |
+| DE-29 | Move detection off the main thread. Live since 2 January 2027, waits for DE-20 to confirm, and a try on a phone | No dropped frames on a phone. On a Mac: 4.5 to 0.1 ms a frame | Opus | M |
 
 ## Phase 4: Ready for everyone learning by ear
 
@@ -57,7 +57,7 @@ Proposed by Opus, liked by Dee. DE-60 and DE-61 are done. DE-62 to DE-65 are eng
 | DE-62 | Intonation check | Compares the open string with the note at the 12th fret, per string. Engine work | Neon | M |
 | DE-63 | Strum all strings at once | Strum once and see which strings are out of tune. Engine work | Neon | L |
 | DE-64 | Test a small neural pitch model in a worker | SwiftF0 (about 96k parameters) against the current engine on the phase 3 recordings. No change to the engine without a score | Neon | L |
-| DE-65 | Test a live chord model in the browser. Built, draft pull request, waits for DE-20. It won, and covers DE-23 to DE-26 | Compare with the current chord engine on the recordings | Opus | L |
+| DE-65 | Test a live chord model in the browser. Live since 2 January 2027, waits for DE-20 to confirm. It won, and covers DE-23 to DE-26 | Compare with the current chord engine on the recordings | Opus | L |
 
 ## Upkeep
 

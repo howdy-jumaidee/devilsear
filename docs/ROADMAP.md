@@ -19,7 +19,7 @@ Design direction, tokens, the three modes, accessibility pass, dark mode and the
 
 ## Now: 3. An engine you can trust
 
-Open since 23 December 2026. The engine work is built (DE-22 to DE-29 and the chord model, DE-65) and waits in one draft pull request. What is left is round 1 of Dee's recordings (DE-20), then the score on them. Done when the targets in the PRD are met.
+Open since 23 December 2026. The engine work is built (DE-22 to DE-29 and the chord model, DE-65) and went live on 2 January 2027 before Dee's recordings, because Dee chose to. What is left is round 1 of Dee's recordings (DE-20), then the score on them. Done when the targets in the PRD are met.
 
 ## Later: 4. Ready for everyone learning by ear
 
