@@ -19,6 +19,8 @@ A steady note is a repeating wave: frequency (Hz) is repeats per second, and per
 
 First comes a volume gate: the level has to reach `0.004` (`PITCH_RMS_MIN`), and `0.006` for low notes (`LOW_NOTE_RMS_MIN`), because mains hum at 50 or 60 Hz is as clear as a note. Noise is kept out by clarity, not by volume.
 
+A loud hum gets through the gate anyway. It sits on 50, 60, 100 or 120 Hz within a cent, and the listener drops any reading within `6` cents of those (`isMainsHum`, `src/hooks/use-listener.ts`). The nearest notes, G1 and B1 and their octaves, are 35 and 49 cents away. Of 360 recorded single notes measured, none read closer than 13 cents, and the scores on all 804 are unchanged. All nine hum recordings used to show G1 or B1 for the whole file and now show nothing. On the 22 check recordings of talk, noise and hum, note mode shows nothing in 63.6%, up from 54.5%. What is left there is talk.
+
 Next, `pitchIn` runs the McLeod Pitch Method via the Normalized Square Difference Function (`nsdf`). For each lag `tau`, it compares the wave against itself shifted by `tau` samples. At one full period, the wave aligns and `nsdf[tau]` peaks near `1`. The products come from an FFT (`src/lib/fft.ts`), which is what makes the whole piano range affordable.
 
 The range is `26` to `4500` Hz (`PITCH_MIN_HZ`, `PITCH_MAX_HZ`), A0 to C8 with a little room at both ends.
@@ -98,7 +100,7 @@ Tracked in [`docs/BACKLOG.md`](BACKLOG.md):
 * **Slash chords on guitar.** The bass note shows in 18 of 103. When it shows it is nearly always right. On mixed piano chords it is 43 of 48.
 * **Rare chords on a real guitar.** dim, aug, 11, 13, mMaj7 and most 9ths have only been tested on mixed chords.
 * **Talk in chord mode.** Two of seven recordings of talk got a chord name for a moment.
-* **Low hum in note mode.** The volume gate is lower, so a loud 50 Hz hum can show as G1.
+* **Talk in note mode.** A voice has a pitch, so talk shows as a note. That is what a note finder should do with a voice, but it is not a string.
 * **Future engine work.** Intonation (`DE-62`), all string tuning (`DE-63`) and a neural pitch model (`DE-64`) wait on real scoring.
 
 ## 7. Changing the engine

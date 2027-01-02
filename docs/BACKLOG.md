@@ -30,7 +30,7 @@ Dee said go on 23 December 2026.
 | DE-25 | Wait for the strum to settle. Built, draft pull request, waits for DE-20 | No wrong chord flashes in the first moments | Opus | M |
 | DE-26 | Honest confidence. Built, draft pull request, waits for DE-20. The model says not sure less often than the rules did | Wrong answers are shown as unsure | Opus | M |
 | DE-27 | Tighter in tune window. Built, draft pull request, waits for DE-20 | 3 cents either way, steady on a held string. Green within 3, stays until 5 | Opus | S |
-| DE-28 | Wrong single notes. Built, draft pull request, waits for DE-20 | Every wrong note in the recordings explained and fixed. Guitar 98.9% right. What is left is two strings ringing at once, or too quiet | Opus | M |
+| DE-28 | Wrong single notes. Built, draft pull request, waits for DE-20 | Every wrong note in the recordings explained and fixed. Guitar 98.9% right. Mains hum no longer shows as G1 or B1. What is left is two strings ringing at once, or too quiet | Opus | M |
 | DE-29 | Move detection off the main thread. Built, draft pull request, waits for DE-20, and a try on a phone | No dropped frames on a phone. On a Mac: 4.5 to 0.1 ms a frame | Opus | M |
 
 ## Phase 4: Ready for everyone learning by ear

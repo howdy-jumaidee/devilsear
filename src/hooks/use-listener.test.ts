@@ -6,6 +6,7 @@ import { readChord } from "../lib/chord-model";
 import { hear } from "../lib/hear";
 import {
   createListenerCore,
+  isMainsHum,
   jobFor,
   type AudioSource,
   type ChordReading,
@@ -289,6 +290,41 @@ describe("createListenerCore: held note deduplication", () => {
     for (let i = 0; i < 15; i++) core.step(b4, "note", restartAt + i * 16);
     expect(heldEvents).toHaveLength(4);
     expect(heldEvents[3]?.midi).toBe(71);
+  });
+});
+
+function humBuffer(freq: number): Float32Array {
+  const buf = new Float32Array(FFT_SIZE);
+  for (let i = 0; i < buf.length; i++) {
+    for (let h = 1; h <= 6; h++) {
+      buf[i] += (0.3 / h) * Math.sin((2 * Math.PI * freq * h * i) / SAMPLE_RATE);
+    }
+  }
+  return buf;
+}
+
+describe("createListenerCore: mains hum", () => {
+  test("50 and 60 Hz and twice that are hum, the notes next to them are not", () => {
+    for (const hz of [50, 60, 100, 120, 50.1, 59.9]) expect(isMainsHum(hz)).toBe(true);
+    for (const midi of [31, 34, 35, 43, 46, 47]) expect(isMainsHum(noteToFreq(midi))).toBe(false);
+  });
+
+  test("a steady 50 Hz hum never shows as a note, a low G string does", () => {
+    const heard = (freq: number) => {
+      const held: (HeldNote | null)[] = [];
+      const core = createListenerCore(
+        "note",
+        (n) => held.push(n),
+        () => {},
+        () => {},
+      );
+      core.resume(1000);
+      const source = makeSource(humBuffer(freq));
+      for (let i = 0; i < 120; i++) core.step(source, "note", 1000 + i * 16);
+      return held;
+    };
+    expect(heard(50)).toHaveLength(0);
+    expect(heard(noteToFreq(31))[0]?.midi).toBe(31);
   });
 });
 

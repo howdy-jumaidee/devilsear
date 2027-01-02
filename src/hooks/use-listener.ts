@@ -179,6 +179,15 @@ function semitonesApart(a: number, b: number): number {
   return Math.abs(12 * Math.log2(a / b));
 }
 
+// Mains hum sits on 50 or 60 Hz, or twice that, almost to the cent. A tuned
+// string is never that close: the nearest notes are 35 and 49 cents away.
+const MAINS_HZ = [50, 60, 100, 120];
+const MAINS_CENTS = 6;
+
+export function isMainsHum(freq: number): boolean {
+  return MAINS_HZ.some((hz) => semitonesApart(freq, hz) * 100 <= MAINS_CENTS);
+}
+
 function bufferRms(buf: Float32Array): number {
   let sum = 0;
   for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
@@ -325,7 +334,7 @@ export function createListenerCore(
       const pitch = listen()?.pitch;
       if (pitch) {
         const { freq: f, clarity } = pitch;
-        if (f > 0 && clarity >= CLARITY_MIN) {
+        if (f > 0 && clarity >= CLARITY_MIN && !isMainsHum(f)) {
           sawSignal = true;
           const next = followPitch(f, mode === "note" ? 0.85 : 0.5);
           emitPitch(next);
