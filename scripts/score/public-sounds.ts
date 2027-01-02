@@ -20,8 +20,8 @@ type Jams = { annotations: { namespace: string; data: Item[] }[] };
 
 const NAMES = ["C", "Cs", "D", "Ds", "E", "F", "Fs", "G", "Gs", "A", "As", "B"];
 
-// Harte names to ours. Only plain chords: anything with added or missing
-// notes in brackets is left out, since its right name is a matter of taste.
+// Harte names to ours. Only plain chords here. Chords with an added or missing
+// note are in LOOSE_TYPES and go to folders of their own.
 const TYPES: Record<string, string> = {
   maj: "",
   min: "m",
@@ -38,6 +38,34 @@ const TYPES: Record<string, string> = {
   aug: "aug",
   "9": "9",
   "(1,5)": "5",
+};
+
+// A fifth left out does not change the name. Neither does writing a ninth as a
+// second. One lone note is no chord at all.
+const LOOSE_TYPES: Record<string, string> = {
+  "7(*5)": "7",
+  "min7(*5)": "m7",
+  "maj7(*5)": "maj7",
+  "maj6(*5)": "6",
+  "9(*5)": "9",
+  "maj(2)": "add9",
+  maj9: "maj9",
+  "maj9(*5)": "maj9",
+  min9: "m9",
+  "min9(*5)": "m9",
+  "7(13)": "13",
+  "7(13,*5)": "13",
+};
+
+// Semitones above the root for the bass notes that belong to a chord.
+const BASS_STEPS: Record<string, number> = {
+  b3: 3,
+  "3": 4,
+  b5: 6,
+  "5": 7,
+  "6": 9,
+  b7: 10,
+  "7": 11,
 };
 
 const [source, out, limit] = process.argv.slice(2);
@@ -87,16 +115,21 @@ for (const file of existsSync(annDir) ? readdirSync(annDir).sort() : []) {
     // what they played. The second one is the truth.
     const played = jams.annotations.filter((a) => a.namespace === "chord")[1];
     for (const { time, duration, value } of played?.data ?? []) {
-      const match = /^([A-G]#?):([^/]+)/.exec(String(value));
-      const type = match && TYPES[match[2]];
-      if (type === undefined || type === null || duration < 1.2) continue;
-      const root = match![1].replace("#", "s");
-      const name = `chord_${root}${type}_guitar_mic_${next()}`;
+      const match = /^([A-G]#?):([^/]+)\/(.+)$/.exec(String(value));
+      if (!match || duration < 1.2) continue;
+      const loose = !(match[2] in TYPES);
+      const type = TYPES[match[2]] ?? LOOSE_TYPES[match[2]];
+      if (type === undefined) continue;
+      const step = BASS_STEPS[match[3]];
+      if (match[3] !== "1" && step === undefined) continue;
+      const root = match[1].replace("#", "s");
+      const bass = step ? `-${NAMES[(NAMES.indexOf(root) + step) % 12]}` : "";
+      const name = `chord_${root}${type}${bass}_guitar_mic_${next()}`;
       plan(type, {
         from: audio,
         start: time,
         seconds: Math.min(duration, 3),
-        folder: `${folderFor(player)}-chord`,
+        folder: `${folderFor(player)}-chord${loose ? "-loose" : ""}`,
         name,
       });
     }

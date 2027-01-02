@@ -1,9 +1,13 @@
 /**
- * Small radix 2 FFT and Web Audio AnalyserNode spectrum calculation.
+ * Web Audio AnalyserNode spectrum calculation.
  * Follows the W3C Web Audio spec for getFloatFrequencyData with smoothing 0:
  * periodic Blackman window (alpha 0.16), FFT, magnitude divided by fftSize,
  * then 20 * log10 to decibels.
  */
+
+import { fft } from "../../src/lib/fft";
+
+export { fft };
 
 const BLACKMAN_ALPHA = 0.16;
 
@@ -25,60 +29,6 @@ export function blackmanWindow(size: number): Float64Array {
     win[i] = a0 - a1 * Math.cos(step * i) + a2 * Math.cos(2 * step * i);
   }
   return win;
-}
-
-/**
- * In place iterative radix 2 Cooley Tukey forward FFT.
- * Length of re and im must match and be a power of two.
- */
-export function fft(re: Float64Array, im: Float64Array): void {
-  const n = re.length;
-  if (im.length !== n || !isPowerOfTwo(n)) {
-    throw new Error(`FFT size must be a power of two (got ${n} and ${im.length})`);
-  }
-
-  // Bit reversal permutation.
-  for (let i = 1, j = 0; i < n; i++) {
-    let bit = n >> 1;
-    while (j & bit) {
-      j ^= bit;
-      bit >>= 1;
-    }
-    j ^= bit;
-    if (i < j) {
-      const tr = re[i];
-      re[i] = re[j];
-      re[j] = tr;
-      const ti = im[i];
-      im[i] = im[j];
-      im[j] = ti;
-    }
-  }
-
-  // Butterfly stages.
-  for (let len = 2; len <= n; len <<= 1) {
-    const half = len >> 1;
-    const angle = (-2 * Math.PI) / len;
-    const wStepRe = Math.cos(angle);
-    const wStepIm = Math.sin(angle);
-    for (let i = 0; i < n; i += len) {
-      let wRe = 1;
-      let wIm = 0;
-      for (let j = 0; j < half; j++) {
-        const uRe = re[i + j];
-        const uIm = im[i + j];
-        const vRe = re[i + j + half] * wRe - im[i + j + half] * wIm;
-        const vIm = re[i + j + half] * wIm + im[i + j + half] * wRe;
-        re[i + j] = uRe + vRe;
-        im[i + j] = uIm + vIm;
-        re[i + j + half] = uRe - vRe;
-        im[i + j + half] = uIm - vIm;
-        const nextWRe = wRe * wStepRe - wIm * wStepIm;
-        wIm = wRe * wStepIm + wIm * wStepRe;
-        wRe = nextWRe;
-      }
-    }
-  }
 }
 
 export type AnalyserFft = {

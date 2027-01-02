@@ -13,7 +13,8 @@ import { useListener } from "../hooks/use-listener";
 import { useTunerReading, type TunerReading } from "../hooks/use-tuner-reading";
 import { NOTE_NAMES } from "../lib/audio-engine";
 import { A4_DEFAULT, clampA4, loadA4, saveA4 } from "../lib/concert-pitch";
-import { noteWords, parseChord } from "../lib/note-words";
+import type { ChordGuess } from "../lib/chord-model";
+import { chordOnScreen, noteWords } from "../lib/note-words";
 import { PRESETS, type Mode } from "../lib/presets";
 
 export const Route = createFileRoute("/")({
@@ -65,9 +66,9 @@ function noteStatus(held: { spoken: string; other: string | null } | null) {
 }
 
 /** Chord mode status words. A name only shows at or above the threshold. */
-function chordStatus(chord: { label: string; confidence: number } | null) {
+function chordStatus(chord: ChordGuess | null) {
   if (!chord) return { say: "Ready", sub: "Strum a chord" };
-  const parsed = parseChord(chord.label);
+  const parsed = chordOnScreen(chord);
   if (parsed && chord.confidence >= CHORD_CONFIDENCE_THRESHOLD) {
     return { say: parsed.spoken, sub: "Strum again to check" };
   }
@@ -110,7 +111,7 @@ function DevilsEarTuner() {
     };
   })();
 
-  const parsedChord = chord ? parseChord(chord.label) : null;
+  const parsedChord = chord ? chordOnScreen(chord) : null;
   const chordConfident =
     parsedChord != null && chord != null && chord.confidence >= CHORD_CONFIDENCE_THRESHOLD;
 

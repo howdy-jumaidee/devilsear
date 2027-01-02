@@ -93,6 +93,8 @@ describe("parseFilename: chords", () => {
       ["Caug", "aug"],
       ["Cadd9", "add9"],
       ["G9", "9"],
+      ["Am9", "m9"],
+      ["Cmaj9", "maj9"],
       ["Bm7b5", "m7b5"],
       ["Bdim7", "dim7"],
       ["CmMaj7", "mMaj7"],
@@ -136,12 +138,8 @@ describe("parseFilename: chords", () => {
     expect(parseChordName("B♭maj")?.key).toBe(parseChordName("As")?.key);
   });
 
-  test("detects chord types the current engine knows", () => {
-    expect(isChordTypeKnownByEngine("maj")).toBe(true);
-    expect(isChordTypeKnownByEngine("min")).toBe(true);
-    expect(isChordTypeKnownByEngine("7")).toBe(true);
-    expect(isChordTypeKnownByEngine("m7")).toBe(false);
-    expect(isChordTypeKnownByEngine("sus4")).toBe(false);
+  test("the engine knows every type", () => {
+    for (const t of CHORD_TYPES) expect(isChordTypeKnownByEngine(t)).toBe(true);
   });
 });
 

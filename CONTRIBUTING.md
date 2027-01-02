@@ -41,7 +41,9 @@ Open the address it prints. The microphone only works on `localhost` or over htt
 
 | Path | What it is |
 |---|---|
-| `src/lib/audio-engine.ts` | Pitch and chord detection |
+| `src/lib/audio-engine.ts` | Microphone and pitch detection |
+| `src/lib/chord-features.ts`, `src/lib/chord-model.ts` | Chord detection |
+| `scripts/chord-model` | Trains the chord model |
 | `src/hooks/use-listener.ts` | Connects the engine to the screen, holds notes |
 | `src/routes/index.tsx` | The page |
 | `src/components/` | The pieces of the screen |

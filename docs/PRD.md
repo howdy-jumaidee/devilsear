@@ -54,7 +54,7 @@ The typical moment: phone on a music stand, both hands on the instrument, a metr
 ### Chord
 
 - Shows the chord after one strum
-- Today: major, minor and 7th
+- Today: major, minor and 7th. The draft for phase 3 knows 21 types
 - Goal: all common chords, in every position and inversion, on guitar and piano. Triads, power chords, sus, 6ths, 7ths, add9, 9ths, 11ths and 13ths, diminished and augmented
 - Shows the bass note when it is not the root, for example C/G
 - Some chords contain exactly the same notes. C6 and Am7 are both C, E, G, A. The app shows the most likely name and the other one next to it. For someone learning theory that is useful, not a fault
@@ -104,4 +104,4 @@ Sound never leaves the device. On Vercel, the site counts visits with Vercel Ana
 4. A tool for Dee first, later for everyone learning theory by ear
 5. From the research round: reference tone (DE-60) and strobe view (DE-61) are in. Intonation check, strumming all strings and the engine tests (DE-62 to DE-65) wait for phase 3
 6. The screen stays awake while the mic is on (DE-67)
-7. More tunings and adjustable A4 (DE-31, DE-32). Phase 3 is open. An engine change that recordings from Dee have not confirmed waits in a draft pull request
+7. More tunings and adjustable A4 (DE-31, DE-32). Phase 3 is open. An engine change that recordings from Dee have not confirmed waits in a draft pull request. Dee let the whole phase 3 engine go live on 2 January 2027 before that

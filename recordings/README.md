@@ -112,4 +112,18 @@ bun scripts/score/public-sounds.ts <downloads> recordings/public 24
 bun run score recordings/public/check-chord --save before
 ```
 
+Chords mixed from the single notes, for types that hardly ever turn up in songs:
+
+```bash
+bun scripts/score/mix-chords.ts <folder with the note folders> 48
+```
+
+Train the chord model, first on everything but one player to see how good it is, then on all of it:
+
+```bash
+bun scripts/chord-model/features.ts <features> <folder> ...
+uv run scripts/chord-model/train.py <features> --hold-out 3
+uv run scripts/chord-model/train.py <features> --out src/lib/chord-weights.ts
+```
+
 Players 0 to 2 end up in `work`, for improving the engine. Players 3 to 5 end up in `check`, only for testing it. Keep them apart, or the score flatters itself. The chords are cut out of whole songs, so the chord before often still rings. That makes them harder than one clean strum.

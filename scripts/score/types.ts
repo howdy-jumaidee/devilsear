@@ -17,6 +17,8 @@ export type ChordType =
   | "aug"
   | "add9"
   | "9"
+  | "m9"
+  | "maj9"
   | "m7b5"
   | "dim7"
   | "mMaj7"
@@ -64,6 +66,10 @@ export type ShownAnswer = {
   key: string;
   label: string;
   midi?: number;
+  /** Keys of the other names shown for the same notes. */
+  also?: string[];
+  /** The bass note after the slash, when one is shown. */
+  bass?: string | null;
 };
 
 export type DisplayEvent = {
@@ -88,6 +94,9 @@ export type FileScore = {
   device: string;
   take: string;
   shown: string | null;
+  /** The right name was the big one, not one of the other names for the same notes. */
+  mainName: boolean;
+  shownBass: string | null;
   verdict: Verdict;
   onsetMs: number | null;
   firstRightMs: number | null;

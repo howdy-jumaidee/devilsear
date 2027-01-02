@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { NOTE_NAMES } from "./audio-engine";
-import { noteWords, parseChord } from "./note-words";
+import { CHORD_TYPES } from "./chord-weights";
+import { chordOnScreen, noteWords, parseChord } from "./note-words";
 
 describe("noteWords", () => {
   test("sharps get a real sharp sign, a spoken name and the flat as other name", () => {
@@ -116,20 +117,40 @@ describe("parseChord", () => {
 
   test("every label the engine can produce parses", () => {
     for (const root of NOTE_NAMES) {
-      for (const suffix of ["", "min", "7"]) {
-        expect(parseChord(root + suffix)).not.toBeNull();
+      for (const type of CHORD_TYPES) {
+        expect(parseChord(root + (type === "maj" ? "" : type))).not.toBeNull();
       }
     }
   });
 
   test("unknown labels return null", () => {
-    expect(parseChord("Cmaj7")).toBeNull();
     expect(parseChord("Cmin7")).toBeNull();
-    expect(parseChord("C#m7")).toBeNull();
-    expect(parseChord("C6")).toBeNull();
+    expect(parseChord("C15")).toBeNull();
+    expect(parseChord("C/G")).toBeNull();
     expect(parseChord("H")).toBeNull();
     expect(parseChord("B#")).toBeNull();
     expect(parseChord("cmin")).toBeNull();
     expect(parseChord("")).toBeNull();
+  });
+});
+
+describe("chordOnScreen", () => {
+  test("writes another bass note after a slash and says it", () => {
+    expect(chordOnScreen({ label: "D", bass: "F#", also: [] })).toMatchObject({
+      short: "D/F♯",
+      spoken: "D major over F sharp",
+      root: "D",
+      bass: "F♯",
+    });
+  });
+
+  test("lists the other names for the same notes", () => {
+    const c6 = chordOnScreen({ label: "C6", bass: null, also: ["Am7"] });
+    expect(c6).toMatchObject({ short: "C6", bass: null, also: ["Am7"] });
+    expect(chordOnScreen({ label: "A#m6", bass: null, also: ["Gm7b5"] })?.also).toEqual(["Gm7♭5"]);
+  });
+
+  test("no chord is null", () => {
+    expect(chordOnScreen({ label: "", bass: null, also: [] })).toBeNull();
   });
 });
